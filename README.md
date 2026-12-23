@@ -1,2 +1,30 @@
 # osmium-depot
-Dépôt pacman d'OsmiumOS : paquets compilés et signés
+
+Dépôt pacman d'OsmiumOS : paquets compilés et signés.
+
+Ce dépôt est public. Il ne contient que les recettes et les paquets : ni le code des outils, ni clé, ni jeton.
+
+**État : en préparation, aucun paquet publié pour l'instant.**
+
+| Dossier | Rôle |
+|---|---|
+| `paquets/` | une recette (`PKGBUILD`) par outil |
+| `outils/fabriquer.sh` | compile les paquets |
+| `outils/signer.sh` | les signe et met à jour la liste du dépôt |
+| `outils/creer-cle.sh` | crée la clé de signature (une seule fois, sur ton PC) |
+| `essais/essai.sh` | essai complet dans un Arch Linux jetable |
+
+## Mise en route
+
+1. Sur OsmiumOS, sans root : `bash outils/creer-cle.sh`
+2. GitHub › Settings › Secrets and variables › Actions :
+   - secret `DEPOT_CLE_PRIVEE` : contenu de `~/osmium-cle/cle-privee.asc`
+   - variable `DEPOT_EMPREINTE` : contenu de `~/osmium-cle/empreinte.txt`
+   - secret `OSMIUMOS_TOKEN` : jeton « fine-grained », limité au dépôt `osmiumos`, *Contents* en lecture seule
+3. Copier `~/osmium-cle` sur une clé USB rangée à part, puis effacer `cle-privee.asc` du PC
+4. Actions › **Paquets** › Run workflow
+
+## Ajouter un outil
+
+Copier un dossier de `paquets/`, changer `pkgname`, `pkgdesc`, `depends`, et ajouter ses fichiers dans `package()`.
+La version se calcule seule : version de `Cargo.toml` + nombre de modifications du module.

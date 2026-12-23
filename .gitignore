@@ -1,0 +1,9 @@
+# Jamais de clé privée ni de code des outils ici : ce dépôt est public
+*.key
+*.sec
+*prive*
+osmium-cle*/
+/osmiumos/
+/sortie/
+/publie/
+*.pkg.tar.*

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# ============================================================
+#  osmium-depot — fabrique les paquets de paquets/*/
+#  Usage (root, dans un Arch Linux) : bash outils/fabriquer.sh CODE SORTIE
+#    CODE   : copie du dépôt osmiumos, avec tout son historique (il donne le numéro de version)
+#    SORTIE : dossier où mettre les .pkg.tar.zst
+#  Le code est privé et les journaux de GitHub Actions sont publics :
+#  en cas d'échec on n'affiche que le titre des erreurs, jamais les lignes de code.
+# ============================================================
+set -euo pipefail
+[[ $EUID -eq 0 && $# -eq 2 ]] || { echo "Usage (root) : $0 CODE SORTIE"; exit 1; }
+ICI="$(cd "$(dirname "$0")/.." && pwd)"
+CODE="$(cd "$1" && pwd)"
+mkdir -p "$2"; SORTIE="$(cd "$2" && pwd)"
+PAQUETS="${PAQUETS:-$ICI/paquets}"
+G() { git -c safe.directory='*' -C "$CODE" "$@"; }
+[[ "$(G rev-parse --is-shallow-repository)" == false ]] || { echo "Historique incomplet : versions impossibles à calculer"; exit 1; }
+
+id constructeur >/dev/null 2>&1 || useradd -m constructeur      # makepkg refuse root
+TRAVAIL=$(mktemp -d); trap 'rm -rf "$TRAVAIL"' EXIT
+chmod 755 "$TRAVAIL"
+
+echecs=0
+for recette in "$PAQUETS"/*/PKGBUILD; do
+  nom=$(basename "$(dirname "$recette")")
+  [[ -f "$CODE/$nom/Cargo.toml" ]] || { echo "✗ $nom : absent du code"; echecs=1; continue; }
+  # « 0.1.0.r5 » : version du module, puis nombre de modifications (augmente toujours)
+  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" | head -n1).r$(G rev-list --count HEAD -- "$nom")"
+  mkdir -p "$TRAVAIL/$nom"
+  cp "$recette" "$TRAVAIL/$nom/"
+  G archive --prefix=code/ "HEAD:$nom" | tar -x -C "$TRAVAIL/$nom"
+  chown -R constructeur: "$TRAVAIL/$nom"
+  journal="$TRAVAIL/$nom.log"
+  if runuser -u constructeur -- env HOME=/home/constructeur OSMIUM_PKGVER="$version" PACKAGER="OsmiumOS" \
+       bash -c "cd '$TRAVAIL/$nom' && makepkg -d --noconfirm" > "$journal" 2>&1; then
+    cp "$TRAVAIL/$nom"/*.pkg.tar.zst "$SORTIE/"
+    echo "✓ $nom $version"
+  else
+    echo "✗ $nom $version"
+    { grep -E '^(error(\[E[0-9]+\])?:|==> ERROR|test result:|test .* FAILED)' "$journal" || true; } | cut -c1-160 | head -n 15 | sed 's/^/    /'
+    echecs=1
+  fi
+done
+exit $echecs

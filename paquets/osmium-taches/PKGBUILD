@@ -1,0 +1,27 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-taches
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Gestionnaire de tâches d'OsmiumOS : mesures du système, applis et processus"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'util-linux')
+optdepends=('quickshell: fenêtre du gestionnaire de tâches')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    install -Dm755 "$startdir/code/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+}

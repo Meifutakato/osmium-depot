@@ -1,0 +1,28 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-agenda
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Moteur de l'Agenda d'OsmiumOS : événements .ics, répétitions, rappels"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'coreutils' 'libnotify')
+optdepends=('quickshell: fenêtre de l’Agenda')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    install -Dm755 "$startdir/code/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/code/systeme/osmium-agenda.desktop" "$pkgdir/usr/share/applications/osmium-agenda.desktop"
+}

@@ -1,0 +1,16 @@
+# Essai de la chaîne (fabrication, signature, installation) : sans secret, avec un faux module
+name: Essai
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    steps:
+      - run: pacman -Syu --noconfirm --needed git rust >/dev/null
+      - uses: actions/checkout@v5
+      - run: bash essais/essai.sh
