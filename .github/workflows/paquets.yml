@@ -76,7 +76,8 @@ jobs:
           test -n "$CLE_PRIVEE" && test -n "$EMPREINTE" || { echo "Réglages manquants : DEPOT_CLE_PRIVEE et DEPOT_EMPREINTE"; exit 1; }
           export GNUPGHOME="$(mktemp -d)"
           printf '%s\n' "$CLE_PRIVEE" | gpg --batch -q --import
-          bash outils/signer.sh sortie publie "$EMPREINTE" | tee signature.txt
+          bash outils/signer.sh sortie publie "$EMPREINTE" > signature.txt
+          cat signature.txt
           gpgconf --kill all; rm -rf "$GNUPGHOME"
       - name: Publication
         run: |

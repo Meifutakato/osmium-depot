@@ -36,7 +36,8 @@ runuser -u essayeur -- bash "$ICI/outils/creer-cle.sh" /home/essayeur/cle >/dev/
 export GNUPGHOME="$T/gpg"; mkdir -m700 gpg
 gpg --batch -q --import /home/essayeur/cle/cle-privee.asc
 CLE=$(cat /home/essayeur/cle/empreinte.txt)
-bash "$ICI/outils/signer.sh" neufs1 depot "$CLE" | grep -q '^+ osmium-essai' || rate "signature"
+bash "$ICI/outils/signer.sh" neufs1 depot "$CLE" > signature.txt 2>&1 || { cat signature.txt; rate "signature"; }
+grep -q '^+ osmium-essai' signature.txt || { cat signature.txt; rate "signature"; }
 ok "signé"
 
 echo "4. pacman, signature obligatoire"
@@ -58,7 +59,8 @@ done
 P -Syu >/dev/null; [[ "$(osmium-essai)" == trois ]] || rate "mise à jour"
 [[ ! -e depot/osmium-essai-0.1.0.r1-1-x86_64.pkg.tar.zst && -e depot/osmium-essai-0.1.0.r2-1-x86_64.pkg.tar.zst ]] || rate "ménage"
 avant=$(sha256sum < depot/osmium-essai-0.1.0.r3-1-x86_64.pkg.tar.zst)
-bash "$ICI/outils/signer.sh" neufs-trois depot "$CLE" | grep -q 'déjà publié' || rate "remplacement"
+bash "$ICI/outils/signer.sh" neufs-trois depot "$CLE" > signature.txt
+grep -q 'déjà publié' signature.txt || rate "remplacement"
 [[ "$avant" == "$(sha256sum < depot/osmium-essai-0.1.0.r3-1-x86_64.pkg.tar.zst)" ]] || rate "contenu changé"
 ok "r1 → r3, r2 gardée"
 
