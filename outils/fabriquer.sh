@@ -4,6 +4,7 @@
 #  Usage (root, dans un Arch Linux) : bash outils/fabriquer.sh CODE SORTIE
 #    CODE   : copie du dépôt osmiumos, avec tout son historique (il donne le numéro de version)
 #    SORTIE : dossier où mettre les .pkg.tar.zst
+#  DEJA=fichier : noms des paquets déjà publiés (un par ligne) ; ceux-là ne sont pas refabriqués
 #  Le code est privé et les journaux de GitHub Actions sont publics :
 #  en cas d'échec on n'affiche que le titre des erreurs, jamais les lignes de code.
 # ============================================================
@@ -26,6 +27,8 @@ for recette in "$PAQUETS"/*/PKGBUILD; do
   [[ -f "$CODE/$nom/Cargo.toml" ]] || { echo "✗ $nom : absent du code"; echecs=1; continue; }
   # « 0.1.0.r5 » : version du module, puis nombre de modifications (augmente toujours)
   version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" | head -n1).r$(G rev-list --count HEAD -- "$nom")"
+  fichier="$nom-$version-$(sed -n 's/^pkgrel=//p' "$recette")-x86_64.pkg.tar.zst"
+  if [[ -n "${DEJA:-}" ]] && grep -qxF "$fichier" "$DEJA"; then echo "= $nom $version (déjà publié)"; continue; fi
   mkdir -p "$TRAVAIL/$nom"
   cp "$recette" "$TRAVAIL/$nom/"
   G archive --prefix=code/ "HEAD:$nom" | tar -x -C "$TRAVAIL/$nom"

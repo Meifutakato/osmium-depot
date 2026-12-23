@@ -64,6 +64,15 @@ grep -q 'déjà publié' signature.txt || rate "remplacement"
 [[ "$avant" == "$(sha256sum < depot/osmium-essai-0.1.0.r3-1-x86_64.pkg.tar.zst)" ]] || rate "contenu changé"
 ok "r1 → r3, r2 gardée"
 
+echo "5 bis. Un paquet déjà publié n'est pas refabriqué"
+ls depot > deja.txt
+PAQUETS="$T/recettes" DEJA="$T/deja.txt" bash "$ICI/outils/fabriquer.sh" code neufs-rien > rien.txt
+grep -q 'déjà publié' rien.txt && [[ -z "$(ls neufs-rien)" ]] || rate "refabriqué"
+echo > deja.txt
+PAQUETS="$T/recettes" DEJA="$T/deja.txt" bash "$ICI/outils/fabriquer.sh" code neufs-si >/dev/null
+[[ $(ls neufs-si | wc -l) -eq 1 ]] || rate "aurait dû être fabriqué"
+ok "seulement ce qui a changé"
+
 echo "6. Refus"
 F=depot/osmium-essai-0.1.0.r3-1-x86_64.pkg.tar.zst
 cp "$F" bon; cp "$F.sig" bon.sig

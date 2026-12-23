@@ -1,4 +1,5 @@
 # Fabrique, signe et publie les paquets d'OsmiumOS (release « paquets » = dépôt pacman « osmiumos »).
+# Chaque nuit, seuls les outils modifiés depuis la dernière fois sont compilés, testés et publiés.
 # Lancement à la main : onglet Actions › « Paquets » › Run workflow.
 #
 # Réglages (Settings › Secrets and variables › Actions) :
@@ -8,6 +9,8 @@
 # Deux tâches séparées : celle qui compile le code n'a jamais accès à la clé de signature.
 name: Paquets
 on:
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       version_code:
@@ -23,20 +26,33 @@ jobs:
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 60
+    outputs:
+      nouveau: ${{ steps.fabrication.outputs.nouveau }}
     steps:
-      - run: pacman -Syu --noconfirm --needed git rust openssh >/dev/null
+      - run: pacman -Syu --noconfirm --needed git rust openssh github-cli >/dev/null
       - uses: actions/checkout@v5
       - name: Code d'OsmiumOS (privé)
         uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: ${{ inputs.version_code }}
+          ref: ${{ inputs.version_code || 'main' }}
           path: osmiumos
           fetch-depth: 0
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
-      - run: bash outils/fabriquer.sh osmiumos sortie
+      - name: Fabrication
+        id: fabrication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEJA: deja.txt
+        run: |
+          # Erreur de lecture : on s'arrête plutôt que de tout refabriquer. Release absente : première fois.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "paquets") | .assets[].name' > deja.txt
+          mkdir -p sortie
+          bash outils/fabriquer.sh osmiumos sortie
+          if ls sortie/*.pkg.tar.zst >/dev/null 2>&1; then echo "nouveau=oui" >> "$GITHUB_OUTPUT"; else echo "Rien de nouveau."; fi
       - uses: actions/upload-artifact@v5
+        if: steps.fabrication.outputs.nouveau == 'oui'
         with:
           name: paquets
           path: sortie/*.pkg.tar.zst
@@ -45,6 +61,7 @@ jobs:
 
   publier:
     needs: fabriquer
+    if: needs.fabriquer.outputs.nouveau == 'oui'
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 20

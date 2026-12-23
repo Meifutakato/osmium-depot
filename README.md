@@ -25,6 +25,11 @@ Clé de signature : `AE312E54108CB19ED50129D927D864FC5AEE4A01`
 3. Copier `~/osmium-cle` sur une clé USB rangée à part, puis effacer `cle-privee.asc` du PC
 4. Actions › **Paquets** › Run workflow
 
+## Mises à jour
+
+Chaque nuit, les outils modifiés dans `osmiumos` (branche `main`) sont compilés, testés, signés et publiés.
+Si un test échoue, rien n'est publié. Pour ne pas attendre : Actions › **Paquets** › Run workflow.
+
 ## Ajouter un outil
 
 Copier un dossier de `paquets/`, changer `pkgname`, `pkgdesc`, `depends`, et ajouter ses fichiers dans `package()`.
