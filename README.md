@@ -4,7 +4,9 @@ Dépôt pacman d'OsmiumOS : paquets compilés et signés.
 
 Ce dépôt est public. Il ne contient que les recettes et les paquets : ni le code des outils, ni clé, ni jeton.
 
-**État : en préparation, aucun paquet publié pour l'instant.**
+**État : premiers paquets publiés (release `paquets`), encore à l'essai.**
+
+Clé de signature : `AE312E54108CB19ED50129D927D864FC5AEE4A01`
 
 | Dossier | Rôle |
 |---|---|
