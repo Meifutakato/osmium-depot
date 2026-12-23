@@ -1,0 +1,37 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-store
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Osmium Store : applis de Flathub et projets GitHub, installés sans mot de passe"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT' 'OFL-1.1')
+depends=('gcc-libs' 'glibc' 'flatpak' 'curl' 'util-linux' 'coreutils' 'bubblewrap' 'squashfs-tools' 'inter-font')
+optdepends=('quickshell: fenêtre du Store' 'osmium-defender: analyse des projets GitHub (obligatoire pour les installer)')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+    # Minuteur de l'utilisateur : le module compilé à la main vit dans /usr/local, le paquet dans /usr
+    install -Dm644 systeme/osmium-store-maj.timer "$pkgdir/usr/lib/systemd/user/osmium-store-maj.timer"
+    install -dm755 "$pkgdir/usr/lib/systemd/user"
+    sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-store-maj.service > "$pkgdir/usr/lib/systemd/user/osmium-store-maj.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-store-maj.service"
+    grep -q "^ExecStart=/usr/bin/$pkgname " "$pkgdir/usr/lib/systemd/user/osmium-store-maj.service"
+    install -Dm644 polices/BricolageGrotesque.ttf "$pkgdir/usr/share/fonts/osmiumos/BricolageGrotesque.ttf"
+    install -Dm644 polices/OFL.txt "$pkgdir/usr/share/licenses/$pkgname/BricolageGrotesque-OFL.txt"
+}

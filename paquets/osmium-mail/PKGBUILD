@@ -1,0 +1,35 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-mail
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Moteur d'Osmium Mail : boîte unifiée, conversations, libellés, règles"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'openssl' 'curl' 'libnotify' 'inter-font')
+optdepends=('quickshell: fenêtre Mail' 'osmium-agenda: invitations .ics')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+    # Minuteur de l'utilisateur : le module compilé à la main vit dans /usr/local, le paquet dans /usr
+    install -Dm644 systeme/osmium-mail-synchro.timer "$pkgdir/usr/lib/systemd/user/osmium-mail-synchro.timer"
+    install -dm755 "$pkgdir/usr/lib/systemd/user"
+    sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-mail-synchro.service > "$pkgdir/usr/lib/systemd/user/osmium-mail-synchro.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-mail-synchro.service"
+    grep -q "^ExecStart=/usr/bin/$pkgname " "$pkgdir/usr/lib/systemd/user/osmium-mail-synchro.service"
+}
