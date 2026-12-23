@@ -13,12 +13,13 @@ Ce dépôt est public. Il ne contient que les recettes et les paquets : ni le co
 | `outils/signer.sh` | les signe et met à jour la liste du dépôt |
 | `outils/creer-cle.sh` | crée la clé de signature (une seule fois, sur ton PC) |
 | `outils/regler-github.sh` | crée la clé et l'enregistre dans GitHub, sans copier-coller |
+| `outils/acces-code.sh` | accès en lecture seule au code privé, sans copier-coller |
 | `essais/essai.sh` | essai complet dans un Arch Linux jetable |
 
 ## Mise en route
 
 1. Sur OsmiumOS, sans root : `bash outils/regler-github.sh` crée la clé et enregistre le secret `DEPOT_CLE_PRIVEE` et la variable `DEPOT_EMPREINTE`
-2. GitHub › Settings › Secrets and variables › Actions : secret `OSMIUM_TOKEN`, jeton « fine-grained » limité au dépôt `osmiumos`, *Contents* en lecture seule
+2. `bash outils/acces-code.sh` donne à la fabrication un accès en lecture seule au code privé
 3. Copier `~/osmium-cle` sur une clé USB rangée à part, puis effacer `cle-privee.asc` du PC
 4. Actions › **Paquets** › Run workflow
 

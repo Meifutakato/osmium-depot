@@ -2,7 +2,7 @@
 # Lancement à la main : onglet Actions › « Paquets » › Run workflow.
 #
 # Réglages (Settings › Secrets and variables › Actions) :
-#   secret   OSMIUM_TOKEN     jeton en lecture seule sur le dépôt privé osmiumos
+#   secret   OSMIUM_CLE_LECTURE clé en lecture seule du dépôt privé osmiumos (outils/acces-code.sh)
 #   secret   DEPOT_CLE_PRIVEE   contenu de cle-privee.asc (outils/creer-cle.sh)
 #   variable DEPOT_EMPREINTE    contenu de empreinte.txt
 # Deux tâches séparées : celle qui compile le code n'a jamais accès à la clé de signature.
@@ -24,7 +24,7 @@ jobs:
     container: archlinux:base-devel
     timeout-minutes: 60
     steps:
-      - run: pacman -Syu --noconfirm --needed git rust >/dev/null
+      - run: pacman -Syu --noconfirm --needed git rust openssh >/dev/null
       - uses: actions/checkout@v5
       - name: Code d'OsmiumOS (privé)
         uses: actions/checkout@v5
@@ -33,7 +33,7 @@ jobs:
           ref: ${{ inputs.version_code }}
           path: osmiumos
           fetch-depth: 0
-          token: ${{ secrets.OSMIUM_TOKEN }}
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: bash outils/fabriquer.sh osmiumos sortie
       - uses: actions/upload-artifact@v5

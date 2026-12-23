@@ -24,7 +24,7 @@ log "2/4 Connexion à GitHub"
 CONNECTE_ICI=
 if ! gh auth status --hostname github.com >/dev/null 2>&1; then
   echo "   Un code va s'afficher : appuie sur Entrée, et tape ce code dans la page qui s'ouvre."
-  gh auth login --hostname github.com --git-protocol https --web
+  gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --web
   CONNECTE_ICI=1
 fi
 gh secret list -R "$DEPOT" >/dev/null || { log "✗ ce compte GitHub ne peut pas régler $DEPOT"; exit 1; }
