@@ -20,7 +20,7 @@ Ce dépôt est public. Il ne contient que les recettes et les paquets : ni le co
 2. GitHub › Settings › Secrets and variables › Actions :
    - secret `DEPOT_CLE_PRIVEE` : contenu de `~/osmium-cle/cle-privee.asc`
    - variable `DEPOT_EMPREINTE` : contenu de `~/osmium-cle/empreinte.txt`
-   - secret `OSMIUMOS_TOKEN` : jeton « fine-grained », limité au dépôt `osmiumos`, *Contents* en lecture seule
+   - secret `OSMIUM_TOKEN` : jeton « fine-grained », limité au dépôt `osmiumos`, *Contents* en lecture seule
 3. Copier `~/osmium-cle` sur une clé USB rangée à part, puis effacer `cle-privee.asc` du PC
 4. Actions › **Paquets** › Run workflow
 

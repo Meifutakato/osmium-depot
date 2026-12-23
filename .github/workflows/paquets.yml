@@ -2,7 +2,7 @@
 # Lancement à la main : onglet Actions › « Paquets » › Run workflow.
 #
 # Réglages (Settings › Secrets and variables › Actions) :
-#   secret   OSMIUMOS_TOKEN     jeton en lecture seule sur le dépôt privé osmiumos
+#   secret   OSMIUM_TOKEN     jeton en lecture seule sur le dépôt privé osmiumos
 #   secret   DEPOT_CLE_PRIVEE   contenu de cle-privee.asc (outils/creer-cle.sh)
 #   variable DEPOT_EMPREINTE    contenu de empreinte.txt
 # Deux tâches séparées : celle qui compile le code n'a jamais accès à la clé de signature.
@@ -33,7 +33,7 @@ jobs:
           ref: ${{ inputs.version_code }}
           path: osmiumos
           fetch-depth: 0
-          token: ${{ secrets.OSMIUMOS_TOKEN }}
+          token: ${{ secrets.OSMIUM_TOKEN }}
           persist-credentials: false
       - run: bash outils/fabriquer.sh osmiumos sortie
       - uses: actions/upload-artifact@v5
