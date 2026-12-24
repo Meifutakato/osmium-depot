@@ -1,11 +1,11 @@
 # Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
 pkgname=osmium-pdf
 pkgver=${OSMIUM_PKGVER:-0}
-pkgrel=1
+pkgrel=2
 pkgdesc="Osmium PDF : lire, annoter, signer et réorganiser des PDF"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('LicenseRef-OsmiumOS')
+license=('GPL-3.0-only')
 depends=('quickshell' 'qt6-webengine' 'qt6-declarative' 'python' 'python-pypdf' 'coreutils')
 optdepends=('osmium-fichiers: ouvrir les PDF' 'cups: imprimer')
 options=('!debug' '!strip')

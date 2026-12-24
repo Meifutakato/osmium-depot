@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="OsmiumOS en entier : le bureau, tous ses outils, et la commande qui met tout en place"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('LicenseRef-OsmiumOS')
+license=('GPL-3.0-only' 'LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'osmiumos-keyring'
          'osmium-agenda' 'osmium-agents' 'osmium-cloison' 'osmium-coffre' 'osmium-defender' 'osmium-ensemble'
          'osmium-espace' 'osmium-fichiers' 'osmium-gardien' 'osmium-gestes' 'osmium-hypr' 'osmium-ilot'
@@ -39,4 +39,6 @@ package() {
     install -Dm755 osmiumos/target/release/osmiumos "$pkgdir/usr/bin/osmiumos"
     bash outils/preparer_modele.sh "$pkgdir"
     install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+    # Quelques fichiers d'Osmium Defender (voir LICENCES.md du code) gardent leur licence
+    install -Dm644 "$startdir/LICENCE-DEFENDER" "$pkgdir/usr/share/licenses/$pkgname/LICENCE-DEFENDER"
 }

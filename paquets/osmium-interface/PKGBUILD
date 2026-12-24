@@ -1,11 +1,11 @@
 # Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
 pkgname=osmium-interface
 pkgver=${OSMIUM_PKGVER:-0}
-pkgrel=1
+pkgrel=2
 pkgdesc="L'interface d'OsmiumOS : barre, îlot, dock, menu, Paramètres, écran de connexion, fonds et icônes"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('LicenseRef-OsmiumOS')
+license=('GPL-3.0-only' 'LicenseRef-OsmiumOS')
 depends=('quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-imageformats' 'osmium-veille' 'swaybg' 'libnotify' 'wl-clipboard' 'grim' 'slurp' 'brightnessctl' 'playerctl' 'python' 'inter-font' 'ttf-jetbrains-mono-nerd' 'papirus-icon-theme' 'hicolor-icon-theme')
 optdepends=('hyprland: le bureau' 'sddm: écran de connexion' 'osmium-ilot: réseau, Bluetooth et captures' 'osmium-fichiers: fenêtre Fichiers' 'osmium-maj: fenêtre Mises à jour' 'osmium-store: fenêtre Store' 'osmium-defender: fenêtre Defender')
 options=('!debug' '!strip')
@@ -14,4 +14,6 @@ package() {
     cd "$startdir/code"
     bash outils/preparer_interface.sh "$pkgdir"
     install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+    # Quelques fichiers d'Osmium Defender (voir LICENCES.md du code) gardent leur licence
+    install -Dm644 "$startdir/LICENCE-DEFENDER" "$pkgdir/usr/share/licenses/$pkgname/LICENCE-DEFENDER"
 }
