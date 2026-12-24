@@ -43,4 +43,4 @@ jobs:
       - uses: actions/download-artifact@v5
         with: {name: paquets-iso, path: iso/locaux}
       - run: docker run --rm --privileged -v "$PWD/iso:/iso" -e COMPRESSION=rapide -e PAQUETS_LOCAUX=/iso/locaux -e TRAVAIL=/tmp/osmium-iso archlinux:latest bash /iso/construire.sh
-      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/iso:/iso:ro" archlinux:latest bash -c 'bash /iso/essais/essai.sh /iso/sortie/*.iso ${{ matrix.methode }}'
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/iso:/iso:ro" debian:trixie bash -c 'bash /iso/essais/essai.sh /iso/sortie/*.iso ${{ matrix.methode }}'
