@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Osmium IA : plusieurs IA qui réfléchissent ou travaillent ensemble"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
@@ -23,4 +23,5 @@ check() {
 
 package() {
     install -Dm755 "$startdir/code/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

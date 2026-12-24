@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Téléphone : seul l'appareil associé passe le pare-feu (Osmium Link, KDE Connect)"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd' 'nftables' 'glib2')
 optdepends=('osmium-link: liaison avec le téléphone' 'kdeconnect: liaison par KDE Connect' 'scrcpy: écran du téléphone' 'android-tools: écran du téléphone')
 makedepends=('rust')
@@ -32,4 +32,5 @@ package() {
     chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-telephone.service"
     grep -qx 'ExecStart=/usr/bin/osmium-telephone servir auto' "$pkgdir/usr/lib/systemd/system/osmium-telephone.service"
     ! grep -q 'UTILISATEUR\|/usr/local' "$pkgdir/usr/lib/systemd/system/osmium-telephone.service"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

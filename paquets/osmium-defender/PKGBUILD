@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Osmium Defender : toute la protection au même endroit, analyses à la demande"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT' 'LicenseRef-MITRE-ATTACK')
+license=('LicenseRef-OsmiumOS' 'LicenseRef-MITRE-ATTACK')
 depends=('gcc-libs' 'glibc' 'clamav')
 optdepends=('osmium-gardien: téléchargements' 'osmium-cloison: programmes Windows isolés' 'osmium-rempart: disque de Windows' 'osmium-usb: clés piégées' 'osmium-agents: analyste sécurité' 'quickshell: fenêtre')
 makedepends=('rust')
@@ -29,4 +29,5 @@ package() {
     install -Dm644 donnees/attack-reduit.json "$pkgdir/usr/share/$pkgname/attack-reduit.json"
     # Extrait de MITRE ATT&CK : sa licence demande de garder sa mention
     install -Dm644 "$startdir/LICENCE-MITRE-ATTACK" "$pkgdir/usr/share/licenses/$pkgname/LICENCE-MITRE-ATTACK"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

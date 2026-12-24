@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Pont de secours : mot de passe perdu, changé devant le PC avec le code du téléphone ou un code papier"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd' 'shadow' 'pam' 'grub' 'qrencode' 'sudo')
 optdepends=()
 makedepends=('rust')
@@ -35,4 +35,5 @@ package() {
     sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-secours-entree > "$pkgdir/usr/bin/osmium-secours-entree"
     chmod 755 "$pkgdir/usr/bin/osmium-secours-entree"
     grep -qx 'exec sudo -n /usr/bin/osmium-secours ecran --console' "$pkgdir/usr/bin/osmium-secours-entree"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

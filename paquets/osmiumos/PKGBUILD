@@ -1,0 +1,42 @@
+# Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
+pkgname=osmiumos
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="OsmiumOS en entier : le bureau, tous ses outils, et la commande qui met tout en place"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('LicenseRef-OsmiumOS')
+depends=('gcc-libs' 'glibc' 'osmiumos-keyring'
+         'osmium-agenda' 'osmium-agents' 'osmium-cloison' 'osmium-coffre' 'osmium-defender' 'osmium-ensemble'
+         'osmium-espace' 'osmium-fichiers' 'osmium-gardien' 'osmium-gestes' 'osmium-hypr' 'osmium-ilot'
+         'osmium-interface' 'osmium-jeux' 'osmium-link' 'osmium-mail' 'osmium-maj' 'osmium-pdf'
+         'osmium-rempart' 'osmium-safezone' 'osmium-secours' 'osmium-store' 'osmium-taches' 'osmium-telephone'
+         'osmium-usb' 'osmium-veille' 'osmium-windows'
+         'hyprland' 'hyprlock' 'hyprpolkitagent' 'hyprland-guiutils' 'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk'
+         'sddm' 'kitty' 'pipewire' 'pipewire-pulse' 'pipewire-alsa' 'wireplumber'
+         'networkmanager' 'bluez' 'bluez-utils' 'polkit' 'noto-fonts' 'noto-fonts-emoji'
+         'flatpak' 'xdg-user-dirs' 'xdg-utils' 'mpv' 'fastfetch' 'gvfs'
+         'sudo')
+optdepends=('osmium-installateur: installer OsmiumOS sur un autre disque' 'firefox: navigateur' 'steam: jeux'
+            'gamemode: performances en jeu' 'wine: programmes Windows' 'snapper: instantanés avant chaque mise à jour'
+            'kdeconnect: autre liaison avec le téléphone' 'ollama: IA locale')
+makedepends=('rust')
+install=osmiumos.install
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code/osmiumos"
+    cargo build --release --offline -q
+}
+
+check() {
+    cd "$startdir/code/osmiumos"
+    cargo test --release --offline -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 osmiumos/target/release/osmiumos "$pkgdir/usr/bin/osmiumos"
+    bash outils/preparer_modele.sh "$pkgdir"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+}

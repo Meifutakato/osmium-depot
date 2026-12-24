@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Osmium Store : applis de Flathub et projets GitHub, installés sans mot de passe"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT' 'OFL-1.1')
+license=('LicenseRef-OsmiumOS' 'OFL-1.1')
 depends=('gcc-libs' 'glibc' 'flatpak' 'curl' 'util-linux' 'coreutils' 'bubblewrap' 'squashfs-tools' 'inter-font')
 optdepends=('quickshell: fenêtre du Store' 'osmium-defender: analyse des projets GitHub (obligatoire pour les installer)')
 makedepends=('rust')
@@ -34,4 +34,5 @@ package() {
     grep -q "^ExecStart=/usr/bin/$pkgname " "$pkgdir/usr/lib/systemd/user/osmium-store-maj.service"
     install -Dm644 polices/BricolageGrotesque.ttf "$pkgdir/usr/share/fonts/osmiumos/BricolageGrotesque.ttf"
     install -Dm644 polices/OFL.txt "$pkgdir/usr/share/licenses/$pkgname/BricolageGrotesque-OFL.txt"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

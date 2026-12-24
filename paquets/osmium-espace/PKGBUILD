@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Régler la place de Windows et d'OsmiumOS sur le même disque"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'util-linux' 'gptfdisk' 'btrfs-progs')
 optdepends=('osmium-windows: protection de Windows')
 makedepends=('rust')
@@ -30,4 +30,5 @@ package() {
     sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-espace.service > "$pkgdir/usr/lib/systemd/system/osmium-espace.service"
     chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-espace.service"
     [[ $(grep -c '=/usr/bin/osmium-espace' "$pkgdir/usr/lib/systemd/system/osmium-espace.service") == 2 ]]
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

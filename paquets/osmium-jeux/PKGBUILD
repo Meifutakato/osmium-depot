@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Osmium Jeux : mode jeu, reprise du dernier jeu, ActionReplay et temps de jeu"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'libnotify' 'util-linux' 'xdg-utils' 'polkit')
 optdepends=('gpu-screen-recorder: ActionReplay' 'wf-recorder: ActionReplay en machine virtuelle' 'ffmpeg: ActionReplay' 'gamemode: temps de jeu' 'mangohud: compteur FPS' 'steam: reprendre le dernier jeu' 'efibootmgr: mode jeu' 'power-profiles-daemon: performances en mode jeu' 'quickshell: fenêtres')
 makedepends=('rust')
@@ -33,4 +33,5 @@ package() {
     sed 's|>/usr/local/bin/|>/usr/bin/|' systeme/org.osmiumos.jeux.policy > "$pkgdir/usr/share/polkit-1/actions/org.osmiumos.jeux.policy"
     chmod 644 "$pkgdir/usr/share/polkit-1/actions/org.osmiumos.jeux.policy"
     [[ $(grep -c 'exec.path">/usr/bin/osmium-jeux<' "$pkgdir/usr/share/polkit-1/actions/org.osmiumos.jeux.policy") == 2 ]]
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

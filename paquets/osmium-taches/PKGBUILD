@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Gestionnaire de tâches d'OsmiumOS : mesures du système, applis et processus"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'util-linux')
 optdepends=('quickshell: fenêtre du gestionnaire de tâches')
 makedepends=('rust')
@@ -24,4 +24,5 @@ check() {
 
 package() {
     install -Dm755 "$startdir/code/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

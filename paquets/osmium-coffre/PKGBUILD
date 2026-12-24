@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Dossiers protégés d'Osmium Fichiers : chiffrés, ouverts par mot de passe, carte QR ou code de secours"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'gocryptfs' 'fuse3' 'openssl' 'libarchive' 'qrencode' 'zbar' 'poppler' 'util-linux' 'sudo')
 optdepends=('osmium-fichiers: fenêtre')
 makedepends=('rust')
@@ -33,4 +33,5 @@ package() {
     grep -qx 'ALL ALL=(root) NOPASSWD: /usr/bin/osmium-coffre' "$pkgdir/etc/sudoers.d/osmium-coffre-paquet"
     # Le dossier des coffres n'appartient PAS au paquet : le désinstaller n'efface jamais rien
     install -Dm644 /dev/stdin "$pkgdir/usr/lib/tmpfiles.d/osmium-coffre.conf" <<< 'd /var/lib/osmium-coffres 0700 root root -'
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

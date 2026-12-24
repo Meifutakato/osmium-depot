@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Cloison (Bulles) : programmes Windows et Steam isolés du reste de tes fichiers"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'bubblewrap')
 optdepends=('wine: programmes Windows' 'steam: jeux' 'libnotify: messages')
 makedepends=('rust')
@@ -25,4 +25,5 @@ check() {
 package() {
     cd "$startdir/code"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

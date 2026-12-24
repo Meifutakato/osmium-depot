@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Agents IA locaux : file d'attente, un agent à la fois, propositions à valider"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd' 'libnotify')
 optdepends=('ollama: IA locale' 'gamemode: pause pendant un jeu' 'osmium-defender: analyste sécurité')
 makedepends=('rust')
@@ -31,4 +31,5 @@ package() {
     sed -e 's|/usr/local/bin/|/usr/bin/|' -e '/^Documentation=/d' systeme/osmium-agents.service > "$pkgdir/usr/lib/systemd/user/osmium-agents.service"
     chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-agents.service"
     grep -q '^ExecStart=/usr/bin/osmium-agents ' "$pkgdir/usr/lib/systemd/user/osmium-agents.service"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

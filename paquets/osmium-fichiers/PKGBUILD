@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Osmium Fichiers : gestionnaire de fichiers, et sélecteur de fichiers des autres applis"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'libarchive' 'glib2' 'udisks2' 'wl-clipboard' 'xdg-user-dirs' 'xdg-utils' 'ffmpeg' 'bubblewrap' 'poppler')
 optdepends=('quickshell: fenêtre Fichiers' 'osmium-coffre: dossiers protégés')
 makedepends=('rust')
@@ -27,4 +27,5 @@ package() {
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
     install -Dm755 systeme/osmium-choisir-fichier "$pkgdir/usr/bin/osmium-choisir-fichier"
     install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="SafeZone : garde les versions précédentes de tes fichiers importants"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'zenity')
 optdepends=()
 makedepends=('rust')
@@ -30,4 +30,5 @@ package() {
     sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-safezone.service > "$pkgdir/usr/lib/systemd/user/osmium-safezone.service"
     chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-safezone.service"
     grep -q '^ExecStart=/usr/bin/osmium-safezone ' "$pkgdir/usr/lib/systemd/user/osmium-safezone.service"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }
