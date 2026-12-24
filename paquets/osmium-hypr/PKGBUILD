@@ -2,12 +2,12 @@
 pkgname=osmium-hypr
 pkgver=${OSMIUM_PKGVER:-0}
 pkgrel=1
-pkgdesc="Configuration Hyprland d'OsmiumOS en Lua : écran, effets, vérification"
+pkgdesc="Hyprland pour OsmiumOS : réglages en Lua, et bureau relancé ou réparé s'il plante"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('MIT')
 depends=('gcc-libs' 'glibc')
-optdepends=('hyprland: vérifier et relire la configuration' 'systemd: reconnaître une machine virtuelle')
+optdepends=('hyprland: vérifier et relire la configuration' 'systemd: reconnaître une machine virtuelle' 'hyprland-guiutils: fenêtre du bureau de secours' 'libnotify: messages')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')
@@ -25,4 +25,9 @@ check() {
 package() {
     cd "$startdir/code"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Session « OsmiumOS » de l'écran de connexion : ajoutée à côté de « Hyprland », jamais choisie d'office par le paquet
+    install -dm755 "$pkgdir/usr/share/wayland-sessions"
+    sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmiumos.desktop > "$pkgdir/usr/share/wayland-sessions/osmiumos.desktop"
+    chmod 644 "$pkgdir/usr/share/wayland-sessions/osmiumos.desktop"
+    grep -qx 'Exec=/usr/bin/osmium-hypr session' "$pkgdir/usr/share/wayland-sessions/osmiumos.desktop"
 }
