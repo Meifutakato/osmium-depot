@@ -1,0 +1,36 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-maj
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Mises à jour sans terminal : système, applis Flathub et OsmiumOS, avec sauvegarde avant"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'systemd' 'pacman' 'git' 'curl' 'libnotify' 'util-linux')
+optdepends=('snapper: sauvegarde avant chaque mise à jour' 'flatpak: applis Flathub' 'base-devel: logiciels de l'\''AUR' 'quickshell: fenêtre')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # « auto » : la session ouverte. Installé, pas activé d'office (systemctl enable --now osmium-maj)
+    # Pas de relance ici : le service lance lui-même pacman, il repart seul à la fin s'il a été remplacé
+    install -dm755 "$pkgdir/usr/lib/systemd/system"
+    sed -e 's|/usr/local/bin/|/usr/bin/|' -e 's|servir UTILISATEUR$|servir auto|' -e '/^# UTILISATEUR/d' systeme/osmium-maj.service > "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
+    grep -qx 'ExecStart=/usr/bin/osmium-maj servir auto' "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
+    ! grep -q 'UTILISATEUR\|/usr/local' "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
+    install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+}

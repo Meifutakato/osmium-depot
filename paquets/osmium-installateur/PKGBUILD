@@ -1,0 +1,28 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-installateur
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Installateur d'OsmiumOS : sur une clé, tout le PC, ou à côté de Windows"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'cryptsetup' 'rsync' 'arch-install-scripts' 'util-linux' 'curl')
+optdepends=('networkmanager: Wi-Fi' 'ntfs-3g: fichiers de Windows' 'quickshell: fenêtre')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+}
