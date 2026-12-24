@@ -24,14 +24,18 @@ chmod 755 "$TRAVAIL"
 echecs=0
 for recette in "$PAQUETS"/*/PKGBUILD; do
   nom=$(basename "$(dirname "$recette")")
-  [[ -f "$CODE/$nom/Cargo.toml" ]] || { echo "✗ $nom : absent du code"; echecs=1; continue; }
+  # Dossiers du code : celui du même nom, ou ceux listés dans « dossiers » (interface, Osmium PDF)
+  dossiers=("$nom"); [[ -f "$(dirname "$recette")/dossiers" ]] && mapfile -t dossiers < "$(dirname "$recette")/dossiers"
+  [[ -f "$(dirname "$recette")/dossiers" || -f "$CODE/$nom/Cargo.toml" ]] || { echo "✗ $nom : absent du code"; echecs=1; continue; }
   # « 0.1.0.r5 » : version du module, puis nombre de modifications (augmente toujours)
-  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" "$CODE/$nom/demon/Cargo.toml" 2>/dev/null | head -n1).r$(G rev-list --count HEAD -- "$nom")"
+  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" "$CODE/$nom/demon/Cargo.toml" 2>/dev/null | head -n1)"
+  version="${version:-0.1.0}.r$(G rev-list --count HEAD -- "${dossiers[@]}")"
   fichier="$nom-$version-$(sed -n 's/^pkgrel=//p' "$recette")-x86_64.pkg.tar.zst"
   if [[ -n "${DEJA:-}" ]] && grep -qxF "$fichier" "$DEJA"; then echo "= $nom $version (déjà publié)"; continue; fi
   mkdir -p "$TRAVAIL/$nom"
   cp "$(dirname "$recette")"/* "$TRAVAIL/$nom/"     # PKGBUILD, et .install s'il y en a un
-  G archive --prefix=code/ "HEAD:$nom" | tar -x -C "$TRAVAIL/$nom"
+  if [[ -f "$(dirname "$recette")/dossiers" ]]; then G archive --prefix=code/ HEAD "${dossiers[@]}" | tar -x -C "$TRAVAIL/$nom"
+  else G archive --prefix=code/ "HEAD:$nom" | tar -x -C "$TRAVAIL/$nom"; fi
   chown -R constructeur: "$TRAVAIL/$nom"
   journal="$TRAVAIL/$nom.log"
   if runuser -u constructeur -- env HOME=/home/constructeur OSMIUM_PKGVER="$version" PACKAGER="OsmiumOS" \
