@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Moteur de l'Agenda d'OsmiumOS : événements .ics, répétitions, rappels"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'coreutils' 'libnotify')
 optdepends=('quickshell: fenêtre de l’Agenda')
 makedepends=('rust')
@@ -25,4 +25,5 @@ check() {
 package() {
     install -Dm755 "$startdir/code/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
     install -Dm644 "$startdir/code/systeme/osmium-agenda.desktop" "$pkgdir/usr/share/applications/osmium-agenda.desktop"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

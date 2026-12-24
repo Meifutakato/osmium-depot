@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Rempart : les disques internes (Windows) en lecture seule dès le démarrage"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd')
 optdepends=('libnotify: message de « Retour à Windows »')
 makedepends=('rust')
@@ -35,4 +35,5 @@ package() {
     grep -q 'TEST==.*RUN+="/usr/bin/osmium-rempart appareil %k"' "$pkgdir/usr/lib/udev/rules.d/90-osmium-rempart.rules"
     install -Dm755 systeme/osmium-retour-windows "$pkgdir/usr/bin/osmium-retour-windows"
     install -Dm644 systeme/osmium-retour-windows.desktop "$pkgdir/usr/share/applications/osmium-retour-windows.desktop"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

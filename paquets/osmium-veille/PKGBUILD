@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Veille compressée : gèle les applis hors écran et rend leur mémoire"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd' 'procps-ng')
 optdepends=('libpulse: ne jamais geler une appli qui joue du son' 'hyprland: session')
 makedepends=('rust')
@@ -31,4 +31,5 @@ package() {
     sed -e 's|/usr/local/bin/|/usr/bin/|' -e '/^Documentation=/d' systeme/osmium-veille.service > "$pkgdir/usr/lib/systemd/user/osmium-veille.service"
     chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-veille.service"
     [[ $(grep -c '=/usr/bin/osmium-veille ' "$pkgdir/usr/lib/systemd/user/osmium-veille.service") == 2 ]]
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

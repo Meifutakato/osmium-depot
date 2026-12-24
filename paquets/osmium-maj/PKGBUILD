@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Mises à jour sans terminal : système, applis Flathub et OsmiumOS, avec sauvegarde avant"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd' 'pacman' 'git' 'curl' 'libnotify' 'util-linux')
 optdepends=('snapper: sauvegarde avant chaque mise à jour' 'flatpak: applis Flathub' 'base-devel: logiciels de l'\''AUR' 'quickshell: fenêtre')
 makedepends=('rust')
@@ -33,4 +33,5 @@ package() {
     grep -qx 'ExecStart=/usr/bin/osmium-maj servir auto' "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
     ! grep -q 'UTILISATEUR\|/usr/local' "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
     install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

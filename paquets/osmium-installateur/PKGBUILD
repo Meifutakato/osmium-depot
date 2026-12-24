@@ -5,7 +5,7 @@ pkgrel=2
 pkgdesc="Installateur d'OsmiumOS : sur une clé, tout le PC, ou à côté de Windows"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'gptfdisk' 'btrfs-progs' 'dosfstools' 'cryptsetup' 'rsync' 'arch-install-scripts' 'util-linux' 'curl' 'systemd' 'parted' 'efibootmgr')
 optdepends=('networkmanager: Wi-Fi' 'ntfs-3g: fichiers de Windows' 'quickshell: fenêtre')
 makedepends=('rust')
@@ -25,4 +25,5 @@ check() {
 package() {
     cd "$startdir/code"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

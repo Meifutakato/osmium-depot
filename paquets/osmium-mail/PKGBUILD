@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Moteur d'Osmium Mail : boîte unifiée, conversations, libellés, règles"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'openssl' 'curl' 'libnotify' 'inter-font')
 optdepends=('quickshell: fenêtre Mail' 'osmium-agenda: invitations .ics')
 makedepends=('rust')
@@ -32,4 +32,5 @@ package() {
     sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-mail-synchro.service > "$pkgdir/usr/lib/systemd/user/osmium-mail-synchro.service"
     chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-mail-synchro.service"
     grep -q "^ExecStart=/usr/bin/$pkgname " "$pkgdir/usr/lib/systemd/user/osmium-mail-synchro.service"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

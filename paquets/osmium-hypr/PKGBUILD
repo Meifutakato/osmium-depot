@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Hyprland pour OsmiumOS : réglages en Lua, et bureau relancé ou réparé s'il plante"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc')
 optdepends=('hyprland: vérifier et relire la configuration' 'systemd: reconnaître une machine virtuelle' 'hyprland-guiutils: fenêtre du bureau de secours' 'libnotify: messages')
 makedepends=('rust')
@@ -30,4 +30,5 @@ package() {
     sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmiumos.desktop > "$pkgdir/usr/share/wayland-sessions/osmiumos.desktop"
     chmod 644 "$pkgdir/usr/share/wayland-sessions/osmiumos.desktop"
     grep -qx 'Exec=/usr/bin/osmium-hypr session' "$pkgdir/usr/share/wayland-sessions/osmiumos.desktop"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

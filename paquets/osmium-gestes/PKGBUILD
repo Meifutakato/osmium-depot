@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Gestes à deux doigts sur les bords du pavé tactile : son et luminosité"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd' 'util-linux' 'kmod' 'brightnessctl')
 optdepends=('wireplumber: régler le son' 'quickshell: affichage du niveau et calibration')
 makedepends=('rust')
@@ -34,4 +34,5 @@ package() {
     ! grep -q 'UTILISATEUR\|/usr/local' "$pkgdir/usr/lib/systemd/system/osmium-gestes.service"
     install -Dm644 systeme/71-osmium-gestes.rules "$pkgdir/usr/lib/udev/rules.d/71-osmium-gestes.rules"
     install -Dm644 /dev/stdin "$pkgdir/usr/lib/modules-load.d/osmium-gestes.conf" <<< uinput
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

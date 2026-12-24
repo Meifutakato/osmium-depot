@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Gardien : chaque téléchargement en quarantaine, analysé puis rangé"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'systemd' 'clamav' 'bubblewrap' 'ffmpeg' 'xdg-user-dirs')
 optdepends=('osmium-defender: fenêtre et analyses' 'quickshell: alertes dans l'\''îlot')
 makedepends=('rust')
@@ -31,4 +31,5 @@ package() {
     sed -e 's|/usr/local/bin/|/usr/bin/|' -e '/^Documentation=/d' systeme/osmium-gardien.service > "$pkgdir/usr/lib/systemd/user/osmium-gardien.service"
     chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-gardien.service"
     grep -q '^ExecStart=/usr/bin/osmium-gardien ' "$pkgdir/usr/lib/systemd/user/osmium-gardien.service"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

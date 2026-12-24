@@ -1,0 +1,23 @@
+# La clé publique qui vérifie les paquets d'OsmiumOS
+pkgname=osmiumos-keyring
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Clé publique de signature des paquets d'OsmiumOS"
+arch=('any')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('LicenseRef-OsmiumOS')
+depends=('pacman')
+install=osmiumos-keyring.install
+_empreinte=AE312E54108CB19ED50129D927D864FC5AEE4A01
+
+package() {
+    cd "$startdir/code/systeme-paquets"
+    [[ $(gpg --show-keys --with-colons osmiumos.asc | awk -F: '/^fpr/{print $10; exit}') == "$_empreinte" ]]
+    ! grep -q 'PRIVATE KEY' osmiumos.asc
+    install -dm755 "$pkgdir/usr/share/pacman/keyrings"
+    gpg --dearmor < osmiumos.asc > "$pkgdir/usr/share/pacman/keyrings/osmiumos.gpg"
+    echo "$_empreinte:4:" > "$pkgdir/usr/share/pacman/keyrings/osmiumos-trusted"
+    : > "$pkgdir/usr/share/pacman/keyrings/osmiumos-revoked"
+    chmod 644 "$pkgdir"/usr/share/pacman/keyrings/*
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+}

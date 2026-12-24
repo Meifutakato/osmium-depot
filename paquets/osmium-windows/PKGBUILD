@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Windows à côté d'OsmiumOS : protégé en lecture seule, choix du démarrage, retour à Windows"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('MIT')
+license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'util-linux' 'udisks2' 'ntfs-3g' 'efibootmgr' 'gptfdisk' 'btrfs-progs' 'rsync')
 optdepends=('osmium-rempart: blocage au niveau du noyau')
 makedepends=('rust')
@@ -30,4 +30,5 @@ package() {
     sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-windows.service > "$pkgdir/usr/lib/systemd/system/osmium-windows.service"
     chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-windows.service"
     [[ $(grep -c '=/usr/bin/osmium-windows' "$pkgdir/usr/lib/systemd/system/osmium-windows.service") == 1 ]]
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

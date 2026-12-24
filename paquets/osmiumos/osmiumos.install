@@ -1,0 +1,3 @@
+post_install() {
+  echo "OsmiumOS est installé. Pour mettre en place le bureau : sudo osmiumos activer"
+}

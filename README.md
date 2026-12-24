@@ -18,7 +18,22 @@ Clé de signature : `AE312E54108CB19ED50129D927D864FC5AEE4A01`
 | `outils/acces-code.sh` | accès en lecture seule au code privé, sans copier-coller |
 | `essais/essai.sh` | essai complet dans un Arch Linux jetable |
 
-## Mise en route
+## Installer OsmiumOS sur un Arch Linux
+
+```
+curl -fLO https://raw.githubusercontent.com/Meifutakato/osmium-depot/main/installer.sh
+less installer.sh          # lis-le avant de le lancer
+sudo bash installer.sh
+```
+
+Il ajoute le dépôt signé, installe le paquet `osmiumos`, puis met en place le bureau de ton compte. Tes fichiers remplacés
+sont gardés ; `sudo osmiumos desactiver` les remet. **Encore à l'essai : pas sur un PC dont tu as besoin.**
+
+## Licence
+
+Gratuit à utiliser, lecture permise ; ni revente, ni redistribution sans accord ([LICENCE](LICENCE)).
+
+## Mise en route (fabrication)
 
 1. Sur OsmiumOS, sans root : `bash outils/regler-github.sh` crée la clé et enregistre le secret `DEPOT_CLE_PRIVEE` et la variable `DEPOT_EMPREINTE`
 2. `bash outils/acces-code.sh` donne à la fabrication un accès en lecture seule au code privé
