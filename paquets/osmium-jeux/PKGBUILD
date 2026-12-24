@@ -1,0 +1,36 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-jeux
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Osmium Jeux : mode jeu, reprise du dernier jeu, ActionReplay et temps de jeu"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'libnotify' 'util-linux' 'xdg-utils' 'polkit')
+optdepends=('gpu-screen-recorder: ActionReplay' 'wf-recorder: ActionReplay en machine virtuelle' 'ffmpeg: ActionReplay' 'gamemode: temps de jeu' 'mangohud: compteur FPS' 'steam: reprendre le dernier jeu' 'efibootmgr: mode jeu' 'power-profiles-daemon: performances en mode jeu' 'quickshell: fenêtres')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Anciens noms (raccourcis, gpu-screen-recorder)
+    for n in osmium-shadowrecord osmium-reprise osmium-clip-sauve osmium-gameresume; do ln -s osmium-jeux "$pkgdir/usr/bin/$n"; done
+    install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+    # Passer en mode jeu et revenir, sans mot de passe pour la personne devant le PC : ces deux commandes, rien d'autre
+    install -dm755 "$pkgdir/usr/share/polkit-1/actions"
+    sed 's|>/usr/local/bin/|>/usr/bin/|' systeme/org.osmiumos.jeux.policy > "$pkgdir/usr/share/polkit-1/actions/org.osmiumos.jeux.policy"
+    chmod 644 "$pkgdir/usr/share/polkit-1/actions/org.osmiumos.jeux.policy"
+    [[ $(grep -c 'exec.path">/usr/bin/osmium-jeux<' "$pkgdir/usr/share/polkit-1/actions/org.osmiumos.jeux.policy") == 2 ]]
+}

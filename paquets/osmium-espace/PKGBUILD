@@ -1,0 +1,33 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-espace
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Régler la place de Windows et d'OsmiumOS sur le même disque"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'util-linux' 'gptfdisk' 'btrfs-progs')
+optdepends=('osmium-windows: protection de Windows')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Service de démarrage : installé, pas activé d'office
+    install -dm755 "$pkgdir/usr/lib/systemd/system"
+    sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-espace.service > "$pkgdir/usr/lib/systemd/system/osmium-espace.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-espace.service"
+    [[ $(grep -c '=/usr/bin/osmium-espace' "$pkgdir/usr/lib/systemd/system/osmium-espace.service") == 2 ]]
+}

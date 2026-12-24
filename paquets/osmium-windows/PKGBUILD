@@ -1,0 +1,33 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-windows
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Windows à côté d'OsmiumOS : protégé en lecture seule, choix du démarrage, retour à Windows"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'util-linux' 'udisks2' 'ntfs-3g' 'efibootmgr' 'gptfdisk' 'btrfs-progs' 'rsync')
+optdepends=('osmium-rempart: blocage au niveau du noyau')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Service de démarrage : installé, pas activé d'office
+    install -dm755 "$pkgdir/usr/lib/systemd/system"
+    sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-windows.service > "$pkgdir/usr/lib/systemd/system/osmium-windows.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-windows.service"
+    [[ $(grep -c '=/usr/bin/osmium-windows' "$pkgdir/usr/lib/systemd/system/osmium-windows.service") == 1 ]]
+}
