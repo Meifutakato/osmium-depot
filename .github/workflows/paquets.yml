@@ -1,12 +1,14 @@
-# Fabrique, signe et publie les paquets d'OsmiumOS (release « paquets » = dépôt pacman « osmiumos »).
-# Chaque nuit, seuls les outils modifiés depuis la dernière fois sont compilés, testés et publiés.
-# Lancement à la main : onglet Actions › « Paquets » › Run workflow.
+# Fabrique, signe, essaie et publie les paquets d'OsmiumOS.
+#   nouveautés → canal « essai » (release « essai ») → essai dans un vrai Arch démarré → 3 jours sans souci
+#   → canal « stable » (release « paquets », celui de tout le monde par défaut)
+# Chaque nuit, seuls les outils modifiés depuis la dernière fois sont fabriqués.
+# À la main : onglet Actions › « Paquets » › Run workflow (« stable » : attendre, promouvoir tout de suite, pause…).
 #
 # Réglages (Settings › Secrets and variables › Actions) :
 #   secret   OSMIUM_CLE_LECTURE clé en lecture seule du dépôt privé osmiumos (outils/acces-code.sh)
 #   secret   DEPOT_CLE_PRIVEE   contenu de cle-privee.asc (outils/creer-cle.sh)
 #   variable DEPOT_EMPREINTE    contenu de empreinte.txt
-# Deux tâches séparées : celle qui compile le code n'a jamais accès à la clé de signature.
+# Tâches séparées : celles qui compilent le code ou essaient les paquets n'ont jamais accès à la clé de signature.
 name: Paquets
 on:
   schedule:
@@ -16,6 +18,15 @@ on:
       version_code:
         description: "Version du code osmiumos (branche ou commit)"
         default: main
+      stable:
+        description: "Canal stable : auto (3 jours d'attente), maintenant, pause, reprendre"
+        type: choice
+        default: auto
+        options: [auto, maintenant, pause, reprendre]
+      reessayer:
+        description: "Refaire l'essai du lot actuel, même sans nouveauté"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -46,8 +57,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DEJA: deja.txt
         run: |
-          # Erreur de lecture : on s'arrête plutôt que de tout refabriquer. Release absente : première fois.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "paquets") | .assets[].name' > deja.txt
+          # Erreur de lecture : on s'arrête plutôt que de tout refabriquer. Les deux canaux comptent :
+          # un même numéro de version doit toujours désigner le même fichier.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "essai" or .tag_name == "paquets") | .assets[].name' > deja.txt
           mkdir -p sortie
           bash outils/fabriquer.sh osmiumos sortie
           if ls sortie/*.pkg.tar.zst >/dev/null 2>&1; then echo "nouveau=oui" >> "$GITHUB_OUTPUT"; else echo "Rien de nouveau."; fi
@@ -64,7 +76,7 @@ jobs:
     if: needs.fabriquer.outputs.nouveau == 'oui'
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: write
     env:
@@ -77,34 +89,98 @@ jobs:
         with:
           name: paquets
           path: sortie
-      - name: Ce qui est déjà publié
+      - name: Ce qui est déjà dans « essai »
         run: |
           mkdir publie
-          if ! gh release view paquets >/dev/null 2>&1; then
-            gh release create paquets --title "Dépôt pacman osmiumos" --prerelease --notes "Paquets d'OsmiumOS, signés."
-          fi
-          if [ "$(gh release view paquets --json assets -q '.assets | length')" -gt 0 ]; then gh release download paquets -D publie; fi
+          if ! gh release view essai >/dev/null 2>&1; then
+            # Première fois : « essai » part d'une copie exacte de « stable »
+            gh release download paquets -D publie
+            gh release create essai --title "Canal essai (dépôt pacman osmiumos)" --prerelease \
+              --notes "Nouveautés d'OsmiumOS en avance, avant le canal stable." publie/*
+          elif [ "$(gh release view essai --json assets -q '.assets | length')" -gt 0 ]; then gh release download essai -D publie; fi
           ls publie | sort > avant.txt
+          bash outils/canaux.sh garder publie/suivi.txt > garder.txt
       - name: Signature
         env:
           CLE_PRIVEE: ${{ secrets.DEPOT_CLE_PRIVEE }}
           EMPREINTE: ${{ vars.DEPOT_EMPREINTE }}
         run: |
           test -n "$CLE_PRIVEE" && test -n "$EMPREINTE" || { echo "Réglages manquants : DEPOT_CLE_PRIVEE et DEPOT_EMPREINTE"; exit 1; }
+          export GARDER="$PWD/garder.txt"
           export GNUPGHOME="$(mktemp -d)"
           printf '%s\n' "$CLE_PRIVEE" | gpg --batch -q --import
           bash outils/signer.sh sortie publie "$EMPREINTE" > signature.txt
           cat signature.txt
           gpgconf --kill all; rm -rf "$GNUPGHOME"
-      - name: Publication
+      - name: Publication dans « essai »
+        run: bash outils/publier.sh essai publie avant.txt
+
+  # Le lot complet, installé comme chez quelqu'un : PC neuf, puis PC stable qui se met à jour. Aucun secret ici.
+  essayer:
+    needs: publier
+    if: always() && github.ref == 'refs/heads/main' && (needs.publier.result == 'success' || (inputs.reessayer && needs.publier.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [neuf, mise-a-jour]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm --privileged -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
+
+  promouvoir:
+    needs: [publier, essayer]
+    if: always() && github.ref == 'refs/heads/main' && needs.publier.result != 'failure' && needs.publier.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CHOIX: ${{ inputs.stable || 'auto' }}
+      ESSAI: ${{ needs.essayer.result }}
+    steps:
+      - run: pacman -Syu --noconfirm --needed git github-cli >/dev/null
+      - uses: actions/checkout@v5
+      - name: Résultat de l'essai, et lot à promouvoir
+        id: choix
         run: |
-          if ! grep -qx 'ajout=1' signature.txt; then echo "Rien de nouveau."; exit 0; fi
-          cd publie
-          # Les nouveaux paquets d'abord, puis la liste qui les annonce, puis le ménage
-          for f in *.pkg.tar.zst *.pkg.tar.zst.sig; do
-            grep -qxF "$f" ../avant.txt || gh release upload paquets "$f"
-          done
-          gh release upload paquets osmiumos.* --clobber
-          while read -r f; do
-            [ -e "$f" ] || gh release delete-asset paquets "$f" -y
-          done < ../avant.txt
+          if ! gh release view essai >/dev/null 2>&1; then echo "Pas encore de canal essai."; exit 0; fi
+          mkdir essai; gh release download essai -D essai -p 'osmiumos.db.tar.gz' -p 'suivi.txt'
+          S=essai/suivi.txt; touch $S; cp $S avant-suivi.txt
+          case "$ESSAI" in success) bash outils/canaux.sh noter $S ok essai ;; failure) bash outils/canaux.sh noter $S echec essai ;; esac
+          case "$CHOIX" in pause|reprendre) bash outils/canaux.sh "$CHOIX" $S; CHOIX=auto ;; esac
+          bash outils/canaux.sh choisir $S "$CHOIX" > lot.txt
+          cmp -s $S avant-suivi.txt || gh release upload essai $S --clobber
+          gh release view paquets --json assets -q '.assets[].name' | sort > stable.txt
+          grep -vxFf stable.txt lot.txt > manque.txt || true
+          echo "Lot retenu : $(wc -l < lot.txt) paquets, dont $(wc -l < manque.txt) nouveau(x) pour stable"; cat manque.txt
+          if [ -s manque.txt ]; then echo "promotion=oui" >> "$GITHUB_OUTPUT"; fi
+      - name: Paquets
+        if: steps.choix.outputs.promotion == 'oui'
+        run: |
+          mkdir -p neufs publie
+          while read -r f; do gh release download essai -D neufs -p "$f" -p "$f.sig"; done < manque.txt
+          gh release download paquets -D publie; ls publie | sort > avant.txt
+      - name: Signature
+        if: steps.choix.outputs.promotion == 'oui'
+        env:
+          CLE_PRIVEE: ${{ secrets.DEPOT_CLE_PRIVEE }}
+          EMPREINTE: ${{ vars.DEPOT_EMPREINTE }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s\n' "$CLE_PRIVEE" | gpg --batch -q --import
+          # Exactement ce qui a été essayé : la signature faite à l'arrivée dans « essai » doit être bonne
+          for f in neufs/*.pkg.tar.zst; do gpg --batch -q --verify "$f.sig" "$f"; done
+          bash outils/signer.sh neufs publie "$EMPREINTE" > signature.txt
+          cat signature.txt
+          gpgconf --kill all; rm -rf "$GNUPGHOME"
+      - name: Publication dans « stable »
+        if: steps.choix.outputs.promotion == 'oui'
+        run: |
+          bash outils/publier.sh paquets publie avant.txt
+          bash outils/canaux.sh ranger essai/suivi.txt $(cat lot.txt)
+          gh release upload essai essai/suivi.txt --clobber
