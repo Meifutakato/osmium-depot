@@ -26,7 +26,7 @@ for recette in "$PAQUETS"/*/PKGBUILD; do
   nom=$(basename "$(dirname "$recette")")
   [[ -f "$CODE/$nom/Cargo.toml" ]] || { echo "✗ $nom : absent du code"; echecs=1; continue; }
   # « 0.1.0.r5 » : version du module, puis nombre de modifications (augmente toujours)
-  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" | head -n1).r$(G rev-list --count HEAD -- "$nom")"
+  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" "$CODE/$nom/demon/Cargo.toml" 2>/dev/null | head -n1).r$(G rev-list --count HEAD -- "$nom")"
   fichier="$nom-$version-$(sed -n 's/^pkgrel=//p' "$recette")-x86_64.pkg.tar.zst"
   if [[ -n "${DEJA:-}" ]] && grep -qxF "$fichier" "$DEJA"; then echo "= $nom $version (déjà publié)"; continue; fi
   mkdir -p "$TRAVAIL/$nom"

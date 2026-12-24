@@ -1,0 +1,7 @@
+# Mise à jour : le service repart avec la nouvelle version, s'il tournait
+post_upgrade() {
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    systemctl try-restart osmium-telephone.service || true
+  fi
+}

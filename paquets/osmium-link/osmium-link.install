@@ -1,0 +1,5 @@
+# Mise à jour : la boucle « session » de chaque utilisateur relance le service avec la nouvelle version (3 s)
+post_upgrade() {
+  pkill -f '^wl-paste .*--watch [^ ]*osmium-link' 2>/dev/null || true
+  pkill -f '^([^ ]*/)?osmium-link servir$' 2>/dev/null || true
+}
