@@ -1,0 +1,36 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-coffre
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Dossiers protégés d'Osmium Fichiers : chiffrés, ouverts par mot de passe, carte QR ou code de secours"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'gocryptfs' 'fuse3' 'openssl' 'libarchive' 'qrencode' 'zbar' 'poppler' 'util-linux' 'sudo')
+optdepends=('osmium-fichiers: fenêtre')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Seul programme autorisé en root sans mot de passe ici ; il n'ouvre rien sans le secret du dossier
+    install -dm750 "$pkgdir/etc/sudoers.d"
+    sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-coffre.sudoers > "$pkgdir/etc/sudoers.d/osmium-coffre-paquet"
+    chmod 440 "$pkgdir/etc/sudoers.d/osmium-coffre-paquet"
+    [[ $(grep -c '^[^#]' "$pkgdir/etc/sudoers.d/osmium-coffre-paquet") == 1 ]]
+    grep -qx 'ALL ALL=(root) NOPASSWD: /usr/bin/osmium-coffre' "$pkgdir/etc/sudoers.d/osmium-coffre-paquet"
+    # Le dossier des coffres n'appartient PAS au paquet : le désinstaller n'efface jamais rien
+    install -Dm644 /dev/stdin "$pkgdir/usr/lib/tmpfiles.d/osmium-coffre.conf" <<< 'd /var/lib/osmium-coffres 0700 root root -'
+}

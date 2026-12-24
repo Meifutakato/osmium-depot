@@ -1,0 +1,33 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-safezone
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="SafeZone : garde les versions précédentes de tes fichiers importants"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'zenity')
+optdepends=()
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Minuteur de l'utilisateur (toutes les 20 min)
+    install -Dm644 systeme/osmium-safezone.timer "$pkgdir/usr/lib/systemd/user/osmium-safezone.timer"
+    sed 's|/usr/local/bin/|/usr/bin/|' systeme/osmium-safezone.service > "$pkgdir/usr/lib/systemd/user/osmium-safezone.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-safezone.service"
+    grep -q '^ExecStart=/usr/bin/osmium-safezone ' "$pkgdir/usr/lib/systemd/user/osmium-safezone.service"
+}
