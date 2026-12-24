@@ -1,0 +1,34 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-gardien
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Gardien : chaque téléchargement en quarantaine, analysé puis rangé"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'systemd' 'clamav' 'bubblewrap' 'ffmpeg' 'xdg-user-dirs')
+optdepends=('osmium-defender: fenêtre et analyses' 'quickshell: alertes dans l'\''îlot')
+makedepends=('rust')
+install=osmium-gardien.install
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Service de l'utilisateur : installé, pas activé d'office (systemctl --user enable osmium-gardien)
+    install -dm755 "$pkgdir/usr/lib/systemd/user"
+    sed -e 's|/usr/local/bin/|/usr/bin/|' -e '/^Documentation=/d' systeme/osmium-gardien.service > "$pkgdir/usr/lib/systemd/user/osmium-gardien.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/user/osmium-gardien.service"
+    grep -q '^ExecStart=/usr/bin/osmium-gardien ' "$pkgdir/usr/lib/systemd/user/osmium-gardien.service"
+}

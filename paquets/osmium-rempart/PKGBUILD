@@ -1,0 +1,38 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-rempart
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Rempart : les disques internes (Windows) en lecture seule dès le démarrage"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'systemd')
+optdepends=('libnotify: message de « Retour à Windows »')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Installé, pas activé d'office : sans « systemctl enable osmium-rempart », aucun disque n'est touché
+    install -dm755 "$pkgdir/usr/lib/systemd/system" "$pkgdir/usr/lib/udev/rules.d"
+    sed -e 's|/usr/local/bin/|/usr/bin/|' -e '/^Documentation=/d' systeme/osmium-rempart.service > "$pkgdir/usr/lib/systemd/system/osmium-rempart.service"
+    sed -e 's|/usr/local/bin/|/usr/bin/|' -e 's|ENV{DEVTYPE}=="disk", |&TEST=="/etc/systemd/system/sysinit.target.wants/osmium-rempart.service", |' \
+        systeme/90-osmium-rempart.rules > "$pkgdir/usr/lib/udev/rules.d/90-osmium-rempart.rules"
+    chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-rempart.service" "$pkgdir/usr/lib/udev/rules.d/90-osmium-rempart.rules"
+    grep -qx 'ExecStart=/usr/bin/osmium-rempart proteger' "$pkgdir/usr/lib/systemd/system/osmium-rempart.service"
+    grep -q 'TEST==.*RUN+="/usr/bin/osmium-rempart appareil %k"' "$pkgdir/usr/lib/udev/rules.d/90-osmium-rempart.rules"
+    install -Dm755 systeme/osmium-retour-windows "$pkgdir/usr/bin/osmium-retour-windows"
+    install -Dm644 systeme/osmium-retour-windows.desktop "$pkgdir/usr/share/applications/osmium-retour-windows.desktop"
+}

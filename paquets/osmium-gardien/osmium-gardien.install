@@ -1,0 +1,10 @@
+# Mise à jour : le service de chaque session ouverte repart avec la nouvelle version, s'il tournait
+post_upgrade() {
+  local d u
+  for d in /run/user/*; do
+    [ -S "$d/bus" ] || continue
+    u=$(id -nu "${d##*/}" 2>/dev/null) || continue
+    runuser -u "$u" -- env XDG_RUNTIME_DIR="$d" systemctl --user daemon-reload >/dev/null 2>&1 || true
+    runuser -u "$u" -- env XDG_RUNTIME_DIR="$d" systemctl --user try-restart osmium-gardien.service >/dev/null 2>&1 || true
+  done
+}
