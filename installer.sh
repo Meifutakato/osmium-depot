@@ -4,11 +4,15 @@
 #   1. ajoute le dépôt signé d'OsmiumOS (signature obligatoire)
 #   2. met le système à jour et installe le paquet « osmiumos »
 #   3. met en place le bureau pour ton compte (osmiumos activer : rien n'est effacé, tout peut être défait)
-#  Usage (root) : bash installer.sh [COMPTE]
+#  Usage (root) : bash installer.sh [COMPTE] [essai]
+#    essai : les nouveautés en avance (moins sûr). Sans rien : canal stable. Se change ensuite dans
+#    Paramètres › Mises à jour, ou : osmium-maj canal stable
 # ============================================================
 set -euo pipefail
 EMPREINTE=AE312E54108CB19ED50129D927D864FC5AEE4A01
-SERVEUR=https://github.com/Meifutakato/osmium-depot/releases/download/paquets
+DEPOT=https://github.com/Meifutakato/osmium-depot/releases/download
+SERVEUR=$DEPOT/paquets   # stable
+if [[ "${!#}" == essai && $# -gt 0 ]]; then SERVEUR=$DEPOT/essai; set -- "${@:1:$#-1}"; fi
 dire() { echo -e "\e[1;35m[OsmiumOS]\e[0m $*"; }
 stop() { echo "✗ $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || stop "À lancer en root : sudo bash $0"

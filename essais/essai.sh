@@ -73,6 +73,26 @@ PAQUETS="$T/recettes" DEJA="$T/deja.txt" bash "$ICI/outils/fabriquer.sh" code ne
 [[ $(ls neufs-si | wc -l) -eq 1 ]] || rate "aurait dû être fabriqué"
 ok "seulement ce qui a changé"
 
+echo "5 ter. Essai → stable : seulement un lot essayé, réussi et assez vieux ; ses paquets restent disponibles"
+C="$ICI/outils/canaux.sh"; J=86400; cp -r depot d-essai; mkdir d-stable
+lot3=osmium-essai-0.1.0.r3-1-x86_64.pkg.tar.zst
+bash "$C" noter d-essai/suivi.txt ok d-essai $J
+[[ -z "$(bash "$C" choisir d-essai/suivi.txt auto $((2*J)))" ]] || rate "promu trop tôt"
+for n in quatre cinq six; do
+  echo "fn main() { println!(\"$n\"); }" > code/osmium-essai/src/main.rs; g commit -qam "$n"
+  PAQUETS="$T/recettes" bash "$ICI/outils/fabriquer.sh" code "neufs-$n" >/dev/null
+  bash "$C" garder d-essai/suivi.txt > garder.txt; GARDER="$T/garder.txt" bash "$ICI/outils/signer.sh" "neufs-$n" d-essai "$CLE" >/dev/null
+done
+bash "$C" noter d-essai/suivi.txt echec d-essai $((2*J))
+[[ "$(bash "$C" choisir d-essai/suivi.txt auto $((9*J)))" == "$lot3" && -f d-essai/$lot3.sig ]] || rate "mauvais lot : $(bash "$C" choisir d-essai/suivi.txt auto $((9*J)))"
+[[ ! -e d-essai/osmium-essai-0.1.0.r4-1-x86_64.pkg.tar.zst ]] || rate "ménage de l'essai"
+mkdir promus; cp d-essai/$lot3 d-essai/$lot3.sig promus/; gpg --batch -q --verify promus/$lot3.sig promus/$lot3 2>/dev/null || rate "signature"
+bash "$ICI/outils/signer.sh" promus d-stable "$CLE" >/dev/null
+[[ "$(bash "$C" lot d-stable)" == "$lot3" ]] && cmp -s d-essai/$lot3 d-stable/$lot3 || rate "stable différent de ce qui a été essayé"
+bash "$C" pause d-essai/suivi.txt; [[ -z "$(bash "$C" choisir d-essai/suivi.txt auto $((9*J)) 2>/dev/null)" ]] || rate "pause ignorée"
+bash "$C" reprendre d-essai/suivi.txt
+ok "r3 promu, r6 en échec retenu, pause respectée"
+
 echo "6. Refus"
 F=depot/osmium-essai-0.1.0.r3-1-x86_64.pkg.tar.zst
 cp "$F" bon; cp "$F.sig" bon.sig

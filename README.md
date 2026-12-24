@@ -40,10 +40,21 @@ Gratuit à utiliser, lecture permise ; ni revente, ni redistribution sans accord
 3. Copier `~/osmium-cle` sur une clé USB rangée à part, puis effacer `cle-privee.asc` du PC
 4. Actions › **Paquets** › Run workflow
 
-## Mises à jour
+## Deux canaux
 
-Chaque nuit, les outils modifiés dans `osmiumos` (branche `main`) sont compilés, testés, signés et publiés.
-Si un test échoue, rien n'est publié. Pour ne pas attendre : Actions › **Paquets** › Run workflow.
+| Canal | Release | Pour qui |
+|---|---|---|
+| **stable** | `paquets` | tout le monde, par défaut |
+| **essai** | `essai` | les nouveautés en avance |
+
+1. Chaque nuit, les outils modifiés dans `osmiumos` (branche `main`) sont compilés, testés, signés et publiés dans **essai**.
+2. Le lot complet est installé dans un vrai Arch démarré : sur un PC neuf, puis sur un PC stable qui se met à jour.
+3. S'il passe, il attend 3 jours, puis ses fichiers, exactement les mêmes, passent dans **stable**. S'il échoue, il n'y va jamais.
+
+Changer de canal : Paramètres › Mises à jour, ou `sudo osmium-maj canal essai` / `stable`.
+
+À la main : Actions › **Paquets** › Run workflow, choix « stable » : `maintenant` (correction urgente), `pause` (un problème est
+signalé), `reprendre`.
 
 ## Ajouter un outil
 

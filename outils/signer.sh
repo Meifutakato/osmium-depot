@@ -6,7 +6,8 @@
 #    DEPOT     : ce qui est déjà publié (vide la première fois) ; modifié sur place
 #    EMPREINTE : clé de signature, déjà importée dans GnuPG
 #  Un paquet déjà publié n'est jamais remplacé à version égale. On garde aussi la version
-#  précédente de chaque paquet, pour pouvoir revenir en arrière.
+#  précédente de chaque paquet, pour pouvoir revenir en arrière, et ceux listés dans GARDER=fichier
+#  (lots en attente de promotion, voir canaux.sh).
 # ============================================================
 set -euo pipefail
 [[ $# -eq 3 ]] || { echo "Usage : $0 NOUVEAUX DEPOT EMPREINTE"; exit 1; }
@@ -31,6 +32,7 @@ done
 # Ménage : les deux dernières versions de chaque paquet
 for nom in $(for f in *.pkg.tar.zst; do echo "${f%-*-*-*}"; done | sort -u); do
   for vieux in $(for f in "$nom"-[0-9]*.pkg.tar.zst; do [[ "${f%-*-*-*}" == "$nom" ]] && echo "$f"; done | sort -V | head -n -2); do
+    if [[ -n "${GARDER:-}" ]] && grep -qxF "$vieux" "$GARDER"; then continue; fi
     rm -f "$vieux" "$vieux.sig"; echo "- $vieux (ancien)"
   done
 done
