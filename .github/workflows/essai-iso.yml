@@ -1,0 +1,46 @@
+# Branche « iso » : les paquets modifiés pour l'ISO, fabriqués sans être signés ni publiés, puis essayés dans une vraie ISO
+name: Essai ISO
+on:
+  push:
+    branches: [iso]
+permissions:
+  contents: read
+concurrency:
+  group: essai-iso
+  cancel-in-progress: true
+jobs:
+  fabriquer:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - run: pacman -Syu --noconfirm --needed git rust openssh >/dev/null
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: iso
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p sortie /tmp/rec; cp -r paquets/osmiumos paquets/osmium-installateur /tmp/rec/
+          PAQUETS=/tmp/rec bash outils/fabriquer.sh osmiumos sortie
+      - uses: actions/upload-artifact@v5
+        with: {name: paquets-iso, path: "sortie/*.pkg.tar.zst", retention-days: 1, if-no-files-found: error}
+  iso:
+    needs: fabriquer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: {methode: [copie, web]}
+    steps:
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost; df -h / | tail -1
+      - uses: actions/checkout@v5
+        with: {repository: Meifutakato/osmiumos-iso, ref: paquets-signes, path: iso}
+      - uses: actions/download-artifact@v5
+        with: {name: paquets-iso, path: iso/locaux}
+      - run: docker run --rm --privileged -v "$PWD/iso:/iso" -e COMPRESSION=rapide -e PAQUETS_LOCAUX=/iso/locaux -e TRAVAIL=/tmp/osmium-iso archlinux:latest bash /iso/construire.sh
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/iso:/iso:ro" archlinux:latest bash -c 'bash /iso/essais/essai.sh /iso/sortie/*.iso ${{ matrix.methode }}'

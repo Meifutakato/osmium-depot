@@ -3,4 +3,5 @@ theme-osmiumos/config
 osmium-veille/systeme
 osmium-defender/systeme
 osmium-store/systeme
+systeme-parefeu
 outils/preparer_modele.sh
