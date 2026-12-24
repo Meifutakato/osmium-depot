@@ -29,7 +29,7 @@ if ! grep -q '^\[osmiumos\]' /etc/pacman.conf; then
   printf '\n# OsmiumOS — paquets signés (phase7zb_paquets.sh)\n[osmiumos]\nSigLevel = Required\nServer = %s\n# OsmiumOS — fin des paquets signés\n' "$SERVEUR" >> /etc/pacman.conf
 fi
 
-dire "2/3 Système à jour et OsmiumOS (1 à 3 Go à télécharger)"
+dire "2/3 Système à jour et OsmiumOS (environ 700 Mo à télécharger)"
 pacman -Syu --needed --noconfirm osmiumos || stop "L'installation n'a pas abouti (voir ci-dessus). Ton bureau n'a pas été changé ; tu peux relancer ce script."
 
 dire "3/3 Bureau de $COMPTE"
