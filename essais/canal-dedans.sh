@@ -8,10 +8,10 @@ H=/home/lea; RUN=/run/user/1000; attendre() { local i; for i in $(seq "$1"); do 
 U() { runuser -u lea -- env HOME=$H XDG_RUNTIME_DIR=$RUN DBUS_SESSION_BUS_ADDRESS=unix:path=$RUN/bus "$@"; }
 SESSION="osmium-gardien.service osmium-store-maj.timer osmium-safezone.timer osmium-mail-synchro.timer"
 outils() {   # chaque outil installé répond, sans planter
-  local o rate=
+  local o c rate=
   for o in $(pacman -Qql $(pacman -Qq | grep '^osmium') | grep '^/usr/bin/osmium[a-z-]*$' | sort -u); do
     case "$o" in */osmium-secours-entree|*/osmium-retour-windows|*/osmium-choisir-fichier|*/osmium-pdf) continue ;; esac   # attendent un écran
-    timeout 10 runuser -u lea -- env HOME=$H XDG_RUNTIME_DIR=$RUN "$o" aide >/dev/null 2>/tmp/err </dev/null; case $? in 0|1|2) ;; *) rate+=" $(basename $o)($?)" ;; esac
+    timeout 10 runuser -u lea -- env HOME=$H XDG_RUNTIME_DIR=$RUN "$o" aide >/dev/null 2>/tmp/err </dev/null; c=$?; case $c in 0|1|2) ;; *) rate+=" $(basename $o)(code $c)" ;; esac
     grep -q 'panicked\|error while loading' /tmp/err && rate+=" $(basename $o)"
   done
   [[ -z "$rate" ]] || { echo "   en panne :$rate"; return 1; }
