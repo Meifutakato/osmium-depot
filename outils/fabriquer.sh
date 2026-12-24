@@ -28,7 +28,7 @@ for recette in "$PAQUETS"/*/PKGBUILD; do
   dossiers=("$nom"); [[ -f "$(dirname "$recette")/dossiers" ]] && mapfile -t dossiers < "$(dirname "$recette")/dossiers"
   [[ -f "$(dirname "$recette")/dossiers" || -f "$CODE/$nom/Cargo.toml" ]] || { echo "✗ $nom : absent du code"; echecs=1; continue; }
   # « 0.1.0.r5 » : version du module, puis nombre de modifications (augmente toujours)
-  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" "$CODE/$nom/demon/Cargo.toml" 2>/dev/null | head -n1)"
+  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$CODE/$nom/Cargo.toml" "$CODE/$nom/demon/Cargo.toml" 2>/dev/null | head -n1 || true)"
   version="${version:-0.1.0}.r$(G rev-list --count HEAD -- "${dossiers[@]}")"
   fichier="$nom-$version-$(sed -n 's/^pkgrel=//p' "$recette")-x86_64.pkg.tar.zst"
   if [[ -n "${DEJA:-}" ]] && grep -qxF "$fichier" "$DEJA"; then echo "= $nom $version (déjà publié)"; continue; fi
