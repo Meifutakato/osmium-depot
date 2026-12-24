@@ -1,0 +1,37 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-gestes
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Gestes à deux doigts sur les bords du pavé tactile : son et luminosité"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'systemd' 'util-linux' 'kmod' 'brightnessctl')
+optdepends=('wireplumber: régler le son' 'quickshell: affichage du niveau et calibration')
+makedepends=('rust')
+install=osmium-gestes.install
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # « auto » : l'utilisateur de la session ouverte. Pas activé d'office (systemctl enable osmium-gestes)
+    install -dm755 "$pkgdir/usr/lib/systemd/system"
+    sed -e 's|/usr/local/bin/|/usr/bin/|' -e 's|servir UTILISATEUR$|servir auto|' -e '/^# UTILISATEUR/d' systeme/osmium-gestes.service > "$pkgdir/usr/lib/systemd/system/osmium-gestes.service"
+    chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-gestes.service"
+    grep -qx 'ExecStart=/usr/bin/osmium-gestes servir auto' "$pkgdir/usr/lib/systemd/system/osmium-gestes.service"
+    ! grep -q 'UTILISATEUR\|/usr/local' "$pkgdir/usr/lib/systemd/system/osmium-gestes.service"
+    install -Dm644 systeme/71-osmium-gestes.rules "$pkgdir/usr/lib/udev/rules.d/71-osmium-gestes.rules"
+    install -Dm644 /dev/stdin "$pkgdir/usr/lib/modules-load.d/osmium-gestes.conf" <<< uinput
+}

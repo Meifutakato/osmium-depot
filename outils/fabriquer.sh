@@ -30,7 +30,7 @@ for recette in "$PAQUETS"/*/PKGBUILD; do
   fichier="$nom-$version-$(sed -n 's/^pkgrel=//p' "$recette")-x86_64.pkg.tar.zst"
   if [[ -n "${DEJA:-}" ]] && grep -qxF "$fichier" "$DEJA"; then echo "= $nom $version (déjà publié)"; continue; fi
   mkdir -p "$TRAVAIL/$nom"
-  cp "$recette" "$TRAVAIL/$nom/"
+  cp "$(dirname "$recette")"/* "$TRAVAIL/$nom/"     # PKGBUILD, et .install s'il y en a un
   G archive --prefix=code/ "HEAD:$nom" | tar -x -C "$TRAVAIL/$nom"
   chown -R constructeur: "$TRAVAIL/$nom"
   journal="$TRAVAIL/$nom.log"
