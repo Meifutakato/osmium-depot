@@ -1,0 +1,27 @@
+# Branche « pare-feu » : essayé sans rien signer ni publier
+name: Essai Pare-feu
+on:
+  push:
+    branches: [pare-feu]
+permissions:
+  contents: read
+concurrency:
+  group: essai-pare-feu
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [osmiumos, parefeu]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: pare-feu
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 -e ESSAI_BRANCHE_DEPOT=pare-feu archlinux:latest bash /depot/essais/${{ matrix.essai }}/essai.sh

@@ -3,7 +3,7 @@
 #  OsmiumOS sur un Arch Linux déjà installé
 #   1. ajoute le dépôt signé d'OsmiumOS (signature obligatoire)
 #   2. met le système à jour et installe le paquet « osmiumos »
-#   3. met en place le bureau pour ton compte (osmiumos activer : rien n'est effacé, tout peut être défait)
+#   3. met en place le bureau pour ton compte et le pare-feu, sauf si tu en as déjà un (osmiumos activer : tout peut être défait)
 #  Usage (root) : bash installer.sh [COMPTE] [essai]
 #    essai : les nouveautés en avance (moins sûr). Sans rien : canal stable. Se change ensuite dans
 #    Paramètres › Mises à jour, ou : osmium-maj canal stable
@@ -36,5 +36,5 @@ fi
 dire "2/3 Système à jour et OsmiumOS (environ 700 Mo à télécharger)"
 pacman -Syu --needed --noconfirm osmiumos || stop "L'installation n'a pas abouti (voir ci-dessus). Ton bureau n'a pas été changé ; tu peux relancer ce script."
 
-dire "3/3 Bureau de $COMPTE"
+dire "3/3 Bureau et pare-feu de $COMPTE"
 osmiumos activer "$COMPTE"
