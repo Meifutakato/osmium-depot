@@ -9,6 +9,7 @@ vrai() {  # réponse attendue, nom du fichier, lien
   if jq -e --arg a "$1" '.avis==$a' <<<"$j" >/dev/null && [[ "$s0" == "$(sha256sum < "f/$2")" ]]; then echo -n "✓ "; else echo -n "✗ (attendu : $1) "; R=1; fi
   echo "$2 ($(du -h "f/$2" | cut -f1))"; osmium-adaptateur analyser "f/$2" | sed 's/^/     /'
 }
+for d in ShareX/ShareX icsharpcode/ILSpy keepassxreboot/keepassxc; do echo "     ($d : $(curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} https://api.github.com/repos/$d/releases/latest | jq -r '.assets[].name' | tr '\n' ' ' | cut -c1-260))"; done
 VS=https://update.code.visualstudio.com/latest; PT=https://the.earth.li/~sgtatham/putty/latest
 vrai convertible Obsidian.exe "$(gh_lien obsidianmd/obsidian-releases '/Obsidian-[0-9.]+\.exe$')"
 vrai convertible vscode-windows.zip $VS/win32-x64-archive/stable
@@ -23,7 +24,8 @@ vrai wine ilspy.zip "$(gh_lien icsharpcode/ILSpy 'binaries.*\.zip$')"
 vrai wine keepassxc.zip "$(gh_lien keepassxreboot/keepassxc 'Win64\.zip$')"
 vrai impossible putty-arm.exe $PT/wa64/putty.exe
 vrai impossible iterm.zip https://iterm2.com/downloads/stable/latest
-vrai inconnu rectangle.dmg "$(gh_lien rxhanson/Rectangle '\.dmg$')"
+vrai impossible rectangle.dmg "$(gh_lien rxhanson/Rectangle '\.dmg$')"
+vrai convertible obsidian.dmg "$(gh_lien obsidianmd/obsidian-releases '\.dmg$')"
 vrai linux obsidian.AppImage "$(gh_lien obsidianmd/obsidian-releases '/Obsidian-[0-9.]+\.AppImage$')"
 # Les mêmes, une fois décompressées : le dossier et son .exe disent la même chose
 if [[ -f f/vscode-windows.zip ]]; then mkdir d; bsdtar -xf f/vscode-windows.zip -C d

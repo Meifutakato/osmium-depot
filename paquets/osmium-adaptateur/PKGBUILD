@@ -6,7 +6,7 @@ pkgdesc="Adaptateur : dit si une appli Windows ou macOS peut marcher dans Osmium
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
-depends=('gcc-libs' 'glibc')
+depends=('gcc-libs' 'glibc' 'coreutils' 'bubblewrap' '7zip')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')
