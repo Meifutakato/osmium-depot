@@ -6,7 +6,7 @@ pkgdesc="L'interface d'OsmiumOS : barre, îlot, dock, menu, Paramètres, écran 
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
-depends=('quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-imageformats' 'osmium-veille' 'swaybg' 'libnotify' 'wl-clipboard' 'grim' 'slurp' 'brightnessctl' 'playerctl' 'python' 'inter-font' 'ttf-jetbrains-mono-nerd' 'papirus-icon-theme' 'hicolor-icon-theme')
+depends=('quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-imageformats' 'osmium-veille' 'osmium-apparmor' 'swaybg' 'libnotify' 'wl-clipboard' 'grim' 'slurp' 'brightnessctl' 'playerctl' 'python' 'inter-font' 'ttf-jetbrains-mono-nerd' 'papirus-icon-theme' 'hicolor-icon-theme')
 optdepends=('hyprland: le bureau' 'sddm: écran de connexion' 'osmium-ilot: réseau, Bluetooth et captures' 'osmium-fichiers: fenêtre Fichiers' 'osmium-maj: fenêtre Mises à jour' 'osmium-store: fenêtre Store' 'osmium-defender: fenêtre Defender')
 options=('!debug' '!strip')
 
