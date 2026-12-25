@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Étape 4 en vrai : OsmiumOS installé, vrai Hyprland (écran virtuel), vrai gardien, vrai Osmium Defender.
+# Obsidian pour Windows arrive dans Téléchargements → l'îlot demande → adaptation → ouverture → Osmium Store.
+set -uo pipefail
+R=0; ok() { if eval "$2"; then echo "✓ $1"; else echo "✗ $1"; R=1; fi; }
+attendre() { local i; for i in $(seq "$1"); do eval "$2" && return 0; sleep 1; done; return 1; }
+pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1; sed -i '/^NoExtract/d' /etc/pacman.conf
+pacman -Syu --noconfirm --needed sudo procps-ng jq >/dev/null 2>&1 || exit 1
+[[ $(wc -c < /etc/machine-id) == 33 ]] || tr -d '\n-' < /proc/sys/kernel/random/uuid | sed 's/$/\n/' > /etc/machine-id
+useradd -m -G wheel lea; H=/home/lea; echo KEYMAP=fr-latin1 > /etc/vconsole.conf
+mkdir /essai; cp /paquets/*.pkg.tar.zst /essai/; (cd /essai && repo-add -q essai.db.tar.gz ./*.pkg.tar.zst); chmod -R a+rX /essai
+sed -i 's|^\[core\]|[essai]\nSigLevel = Optional TrustAll\nServer = file:///essai\n\n[core]|' /etc/pacman.conf
+bash /depot/installer.sh lea essai > /tmp/i.txt 2>&1; ok "OsmiumOS installé" '[[ $? -eq 0 ]]'; tail -2 /tmp/i.txt
+ok "l'adaptateur arrive avec le Store" 'pacman -Q osmium-adaptateur'
+pacman -S --noconfirm --needed seatd grim >/dev/null 2>&1
+timeout 400 freshclam > /tmp/clam.txt 2>&1; ok "base de l'antivirus" 'ls /var/lib/clamav/main.c?d >/dev/null' || tail -3 /tmp/clam.txt
+CARTE=""; for c in /sys/class/drm/card[0-9]; do d=$(basename "$(readlink -f $c/device/driver)"); [[ $d != faux_driver ]] && CARTE=/dev/dri/$(basename $c); done; [[ -n $CARTE ]] || { echo "✗ pas d'écran virtuel"; exit 1; }
+chmod 666 /dev/dri/card* 2>/dev/null; seatd -u lea >/tmp/seatd.log 2>&1 & sleep 1
+RUN=/run/user/$(id -u lea); mkdir -p $RUN /tmp/sortie; chown lea: $RUN /tmp/sortie; chmod 700 $RUN
+echo 'hl.monitor({ output = "", mode = "1600x900@60", position = "0x0", scale = 1 })' > $H/.config/hypr/perso.lua; chown lea: $H/.config/hypr/perso.lua
+EX=$(sed -n 's/^Exec=//p' /usr/share/wayland-sessions/osmiumos.desktop)
+su lea -c "XDG_RUNTIME_DIR=$RUN XDG_CURRENT_DESKTOP=Hyprland LIBSEAT_BACKEND=seatd AQ_DRM_DEVICES=$CARTE LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software dbus-run-session -- $EX" > /tmp/session.log 2>&1 &
+attendre 60 'ls $RUN/hypr/*/hyprland.lock >/dev/null 2>&1 && pgrep -u lea -x quickshell >/dev/null'; sleep 20
+V=$(ls $RUN/hypr/*/hyprland.lock | tail -1); SIG=$(basename "$(dirname "$V")"); W=$(sed -n 2p "$V")
+U() { su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W HYPRLAND_INSTANCE_SIGNATURE=$SIG $1"; }
+Q() { U "quickshell ipc call $1"; }
+photo() { U "grim -t jpeg -q 80 ${2:+-g '$2'} /tmp/sortie/$1.jpg"; }
+ILOT="400,0 800x100"
+for d in adapter adapter-travail adapter-fini adapter-wine adapter-impossible; do Q "ilot demo $d" >/dev/null; sleep 2; photo "ilot-$d" "$ILOT"; Q "adaptateur fermer" >/dev/null; sleep 1; done
+# Pas de systemd ici : le gardien est lancé à la main, comme le ferait son service
+U "osmium-gardien demon" > /tmp/gardien.log 2>&1 & sleep 4
+TEL=$(U "xdg-user-dir DOWNLOAD"); echo "   téléchargements : $TEL"
+lien() { curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$1/releases/latest" | jq -r '.assets[].browser_download_url' | grep -E "$2" | head -1; }
+curl -fsSL -o /tmp/Obsidian.exe "$(lien obsidianmd/obsidian-releases '/Obsidian-[0-9.]+\.exe$')"
+pacman -S --noconfirm --needed zip >/dev/null 2>&1; echo salut > /tmp/a.txt; (cd /tmp; zip -q photos.zip a.txt)
+arrive() { install -o lea -g lea -m 644 "$1" "$TEL/.$2.part" && mv "$TEL/.$2.part" "$TEL/$2"; }   # comme un navigateur qui finit
+E() { Q "adaptateur etat" | jq -r "${1:-.}" 2>/dev/null; }
+arrive /tmp/photos.zip photos.zip; sleep 25; ok "une archive ordinaire ne pose aucune question" '[[ "$(Q "adaptateur etat")" == null ]]'
+arrive /tmp/Obsidian.exe Obsidian.exe
+ok "l'îlot pose la question après le passage du gardien" 'attendre 240 "[[ \"\$(E .phase)\" == choix ]]"'; echo "   $(E -c)"; tail -3 /tmp/gardien.log | cut -c1-200 | sed 's/^/   /'
+sleep 5; photo 1-question "$ILOT"; ok "convertible, et la version Linux est proposée" '[[ "$(E .avis)" == convertible && "$(E .linux.nom)" == Obsidian ]]'
+ok "rien n'est installé sans accord" '[[ "$(U "osmium-adaptateur liste")" == "[]" ]]'
+Q "adaptateur adapter" >/dev/null; sleep 12; photo 2-travail "$ILOT"
+attendre 600 '[[ "$(E .phase)" == fini || "$(E .phase)" == echec ]]'; echo "   $(E -c)"; sleep 2; photo 3-fini "$ILOT"
+ok "adaptée après la vraie analyse d'Osmium Defender" '[[ "$(E .phase)" == fini ]]'
+Q "store page mes" >/dev/null; sleep 8; photo 4-store
+ok "le Store la connaît, avec son icône" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|.nom+\" \"+.systeme+\" \"+(.icone!=\"\"|tostring)")" == "Obsidian Windows true" ]]'
+Q "store fermer" >/dev/null; Q "adaptateur ouvrir" >/dev/null
+ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
+ok "l'îlot est revenu au repos" '[[ "$(Q "adaptateur etat")" == null ]]'
+ok "désinstaller depuis le menu la retire du coffre" '[[ "$(U "osmium-store desinstaller-infos adapte-obsidian" | jq -r .genre)" == adaptee && "$(U "osmium-store desinstaller adapte-obsidian" | jq -r .ok)" == true && "$(U "osmium-adaptateur liste")" == "[]" ]]'
+Q "store page mes" >/dev/null; U "quickshell ipc call store fermer"; L=$(U 'quickshell log' 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
+grep -E 'Adapt|Store|shell.qml|Haut' <<<"$L" | grep -iE 'error|not a type|undefined|cannot' | sort | uniq -c | head -8
+ok "interface sans erreur dans les nouveaux fichiers" '! grep -E "(Ilot)?Adapt(er|ateur).qml" <<<"$L" | grep -qiE "error|undefined|cannot|not a type"'
+for f in /tmp/sortie/*.jpg; do n=$(basename "$f" .jpg); i=0; base64 -w 3000 "$f" | while read -r m; do echo "IMG $n $i $m"; i=$((i+1)); done; done
+[[ $R == 0 ]] && echo "TOUT EST BON" || echo "DES ESSAIS ONT ÉCHOUÉ"; exit $R
