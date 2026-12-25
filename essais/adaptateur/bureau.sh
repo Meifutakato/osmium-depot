@@ -29,6 +29,15 @@ Q() { U "quickshell ipc call $1"; }
 photo() { U "grim -t jpeg -q 80 ${2:+-g '$2'} /tmp/sortie/$1.jpg"; }
 ILOT="400,0 800x130"
 for d in adapter adapter-travail adapter-fini adapter-wine adapter-impossible; do Q "ilot demo $d" >/dev/null; sleep 2; photo "ilot-$d" "$ILOT"; Q "adaptateur fermer" >/dev/null; sleep 1; done
+# Flathub : sans Internet le Store le dit et propose le bouton ; avec Internet, il se prépare tout seul
+F=(); for f in {/usr/share,/etc}/flatpak/remotes.d/flathub.flatpakrepo; do [[ -f $f ]] && { mv $f $f.cache; F+=($f); }; done; echo "   fiche Flathub livrée par Arch : ${F[*]:-non}"
+FH() { U "osmium-store mes" | jq -r .pret; }
+cp /etc/hosts /tmp/hosts; echo "127.0.0.1 dl.flathub.org" >> /etc/hosts
+ok "un compte neuf n'a pas Flathub" '[[ "$(FH)" == false ]]'
+Q "store page mes" >/dev/null; sleep 10; photo 0-flathub-sans-internet; ok "sans Internet : rien de cassé, l'erreur est claire" '[[ "$(FH)" == false && "$(U "osmium-store taches")" == *"connexion à Internet"* ]]'
+Q "store fermer" >/dev/null; sleep 2; cat /tmp/hosts > /etc/hosts
+Q "store page mes" >/dev/null; ok "avec Internet : le Store prépare Flathub tout seul" 'attendre 60 "[[ \"\$(FH)\" == true ]]"'; sleep 4; photo 0-flathub-pret
+Q "store fermer" >/dev/null; for f in "${F[@]}"; do mv $f.cache $f; done
 # Pas de systemd ici : le gardien est lancé à la main, comme le ferait son service
 U "osmium-gardien demon" > /tmp/gardien.log 2>&1 & sleep 4
 TEL=$(U "xdg-user-dir DOWNLOAD"); echo "   téléchargements : $TEL"
