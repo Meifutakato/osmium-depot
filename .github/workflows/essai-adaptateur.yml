@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - run: |
-          pacman -Syu --noconfirm --needed jq xorg-server-xvfb xdotool imagemagick ttf-dejavu procps-ng sudo >/dev/null
+          pacman -Syu --noconfirm --needed jq xorg-server-xvfb xdotool imagemagick ttf-dejavu procps-ng sudo openbox >/dev/null
           echo 0 > /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
