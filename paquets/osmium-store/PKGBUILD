@@ -6,7 +6,7 @@ pkgdesc="Osmium Store : applis de Flathub et projets GitHub, installés sans mot
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS' 'OFL-1.1')
-depends=('gcc-libs' 'glibc' 'flatpak' 'curl' 'util-linux' 'coreutils' 'bubblewrap' 'squashfs-tools' 'inter-font')
+depends=('gcc-libs' 'glibc' 'flatpak' 'curl' 'util-linux' 'coreutils' 'bubblewrap' 'squashfs-tools' 'inter-font' 'osmium-adaptateur')
 optdepends=('quickshell: fenêtre du Store' 'osmium-defender: analyse des projets GitHub (obligatoire pour les installer)')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
