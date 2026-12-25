@@ -1,0 +1,29 @@
+# Branche « maj-retour » : revenir à avant une mise à jour, essayé dans une machine virtuelle qui démarre vraiment
+name: Essai Retour
+on:
+  push:
+    branches: [maj-retour]
+permissions:
+  contents: read
+concurrency:
+  group: essai-retour
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [boot, efi, vue]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: maj-retour
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          F=essai.sh; [ "${{ matrix.cas }}" = vue ] && F=vue.sh
+          docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e CAS=${{ matrix.cas }} archlinux:latest bash /depot/essais/retour/$F
