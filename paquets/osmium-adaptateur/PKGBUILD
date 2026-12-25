@@ -2,11 +2,13 @@
 pkgname=osmium-adaptateur
 pkgver=${OSMIUM_PKGVER:-0}
 pkgrel=1
-pkgdesc="Adaptateur : dit si une appli Windows ou macOS peut marcher dans OsmiumOS"
+pkgdesc="Adaptateur : dit si une appli Windows ou macOS peut marcher, et convertit les applis web (Electron)"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
-depends=('gcc-libs' 'glibc' 'coreutils' 'bubblewrap' '7zip')
+depends=('gcc-libs' 'glibc' 'coreutils' 'bubblewrap' '7zip' 'curl' 'tar' 'gzip' 'gtk3' 'nss' 'alsa-lib' 'libxss' 'libxtst' 'mesa')
+optdepends=('osmium-defender: analyse avant conversion (obligatoire pour convertir)')
+install=osmium-adaptateur.install
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')
@@ -24,5 +26,9 @@ check() {
 package() {
     cd "$startdir/code"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    # Le coffre reçoit son groupe à l'installation (.install) : le groupe n'existe pas encore ici
+    install -Dm755 target/release/coffre "$pkgdir/usr/lib/osmium-adaptateur/coffre"
+    install -Dm644 systeme/sysusers.conf "$pkgdir/usr/lib/sysusers.d/$pkgname.conf"
+    install -Dm644 systeme/tmpfiles.conf "$pkgdir/usr/lib/tmpfiles.d/$pkgname.conf"
     install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }
