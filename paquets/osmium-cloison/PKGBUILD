@@ -6,7 +6,8 @@ pkgdesc="Cloison (Bulles) : programmes Windows et Steam isolés du reste de tes 
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
-depends=('gcc-libs' 'glibc' 'bubblewrap')
+depends=('gcc-libs' 'glibc' 'bubblewrap' 'dbus' 'coreutils' 'sed' 'grep')
+install=osmium-cloison.install
 optdepends=('wine: programmes Windows' 'steam: jeux' 'libnotify: messages')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
@@ -25,5 +26,7 @@ check() {
 package() {
     cd "$startdir/code"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm755 systeme/steam-isole "$pkgdir/usr/lib/osmium-cloison/steam-isole"
+    install -Dm644 systeme/steam-isole.hook "$pkgdir/usr/share/libalpm/hooks/90-osmium-steam.hook"
     install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

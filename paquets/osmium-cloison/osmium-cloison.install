@@ -1,0 +1,3 @@
+post_install() { /usr/lib/osmium-cloison/steam-isole; }
+post_upgrade() { /usr/lib/osmium-cloison/steam-isole; }
+pre_remove() { /usr/lib/osmium-cloison/steam-isole retirer; }
