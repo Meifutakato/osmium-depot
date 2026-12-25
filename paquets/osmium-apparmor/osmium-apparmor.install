@@ -1,0 +1,11 @@
+# Profils mis à jour : rechargés, si AppArmor est en marche
+post_upgrade() {
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    if systemctl is-active --quiet apparmor.service; then systemctl reload apparmor.service || true; fi
+  fi
+}
+# Désinstallé : le démarrage est remis comme avant
+pre_remove() {
+  osmium-apparmor desactiver || true
+}

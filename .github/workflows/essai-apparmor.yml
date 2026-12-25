@@ -1,0 +1,27 @@
+# Branche « apparmor » : essayé sans rien signer ni publier
+name: Essai AppArmor
+on:
+  push:
+    branches: [apparmor]
+permissions:
+  contents: read
+concurrency:
+  group: essai-apparmor
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [essai, vue]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: apparmor
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/apparmor/${{ matrix.essai }}.sh

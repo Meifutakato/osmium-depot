@@ -1,0 +1,35 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-apparmor
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Limites des programmes (AppArmor) : mise en route depuis les Paramètres, d'abord en observation"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('LicenseRef-OsmiumOS')
+depends=('gcc-libs' 'glibc' 'systemd' 'apparmor')
+optdepends=('grub: seul démarrage géré')
+makedepends=('rust')
+install=osmium-apparmor.install
+options=('!debug' '!lto')
+backup=('etc/apparmor.d/osmium-pdf-outil' 'etc/apparmor.d/osmium-link' 'etc/apparmor.d/osmium-telephone-service')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 -t "$pkgdir/etc/apparmor.d" profils/*
+    # Rien n'est activé : c'est « osmium-apparmor activer » (Paramètres › Sécurité)
+    install -Dm644 systeme/osmium-apparmor.service "$pkgdir/usr/lib/systemd/system/osmium-apparmor.service"
+    install -Dm644 systeme/apparmor.conf "$pkgdir/usr/lib/systemd/system/apparmor.service.d/osmium.conf"
+    install -Dm644 systeme/telephone.conf "$pkgdir/usr/lib/systemd/system/osmium-telephone.service.d/apparmor.conf"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+}
