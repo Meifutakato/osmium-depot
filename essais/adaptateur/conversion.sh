@@ -58,6 +58,7 @@ ouvrir joplin 3 -maj
 cp -r $V/$U/joplin casse; jq -c '.version="99.0"' casse/info.json > i.json && mv i.json casse/info.json; printf '#!/bin/sh\nsleep 1\n' > casse/app/joplin; chmod -R a+rX casse; chmod +x casse/app/joplin; vj=$(dit joplin .version)
 ok "une nouvelle version qui ne s'ouvre pas est refusée, l'ancienne reste" '[[ "$(L $C mettre-a-jour "$PWD/casse" 2>&1)" == *"ne s'"'"'ouvre pas"* && "$(dit joplin .version)" == "$vj" ]]'
 ok "revenir à la version d'avant" 'L osmium-adaptateur revenir joplin && [[ "$(dit joplin .version)" != "$vj" && "$(dit joplin .refusee)" == "$vj" && "$(dit joplin .maj)" == false ]]'
+ok "deux adaptations en même temps : chacune son tour" 'L osmium-adaptateur convertir "$PWD/ancien-obsidian.exe" >/tmp/p1 2>&1 & p1=$!; L osmium-adaptateur convertir "$PWD/ancien-joplin.exe" >/tmp/p2 2>&1; r=$?; wait $p1 && [[ $r == 0 && "$(L osmium-adaptateur liste | jq length)" == 2 ]]'
 ok "suivi coupé : plus de recherche" 'L osmium-adaptateur suivre obsidian non && [[ "$(dit obsidian .suivi)" == false ]]'
 echo "=== retirer"
 L osmium-adaptateur liste | cut -c1-600 | sed 's/^/     /'

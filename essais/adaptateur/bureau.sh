@@ -45,7 +45,11 @@ ok "rien n'est installé sans accord" '[[ "$(U "osmium-adaptateur liste")" == "[
 Q "adaptateur adapter" >/dev/null; sleep 12; photo 2-travail "$ILOT"
 attendre 600 '[[ "$(E .phase)" == fini || "$(E .phase)" == echec ]]'; echo "   $(E -c)"; sleep 2; photo 3-fini "$ILOT"
 ok "adaptée après la vraie analyse d'Osmium Defender" '[[ "$(E .phase)" == fini ]]'
-Q "store page mes" >/dev/null; sleep 8; photo 4-store
+# Écran très haut, et une fausse nouvelle version, pour voir toute la page « Mes applis »
+S=$(ls $H/.local/share/osmium-adaptateur/obsidian/suivi.json); cp -p $S /tmp/suivi.json
+jq -c '.derniere="99.0"|.vu=4000000000' /tmp/suivi.json > $S; sed -i 's/1600x900@60/1600x2000@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 4
+Q "store page mes" >/dev/null; sleep 10; photo 4-store
+cp -p /tmp/suivi.json $S; sed -i 's/1600x2000@60/1600x900@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 3
 ok "le Store la connaît, avec son icône" '[[ "$(U "osmium-store mes --frais" | jq -r ".adaptees[0]|.nom+\" \"+.systeme+\" \"+(.icone!=\"\"|tostring)")" == "Obsidian Windows true" ]]'
 ok "suivie, sur sa vraie source" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|(.suivi|tostring)+\" \"+.source")" == "true github.com/obsidianmd/obsidian-releases" ]]'
 Q "store fermer" >/dev/null; Q "adaptateur ouvrir" >/dev/null
