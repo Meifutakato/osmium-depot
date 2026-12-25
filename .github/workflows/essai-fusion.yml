@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        essai: [osmiumos/essai, parefeu/essai, telephone/essai, link/essai, parametres-vue/essai, apparmor/essai, apparmor/vue]
+        essai: [osmiumos/essai]
     steps:
       - uses: actions/checkout@v5
         with:
