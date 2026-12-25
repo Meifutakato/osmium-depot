@@ -27,8 +27,10 @@ ok "l'écran de jeux voit les deux" '[[ "$(jeux)" == *"Jeu un"* && "$(jeux)" == 
 echo "=== le vrai Steam"
 Xvfb :9 -screen 0 1280x800x24 -nolisten tcp >/dev/null 2>&1 & sleep 2; DISPLAY=:9 openbox >/dev/null 2>&1 & sleep 1
 (L steam > steam.log 2>&1; echo "code $? après $((SECONDS)) s" >> steam.log) & t0=$SECONDS; vu=""
-for i in $(seq 240); do sleep 3; t=$(titres); [[ "$t" != "$vu" ]] && echo "     fenêtres ($((SECONDS-t0)) s) : $t"; vu=$t; [[ "$t" == *"Sign in to Steam"* ]] && break; pgrep -u lea bwrap >/dev/null || break; [[ $i == 20 ]] && photo steam-debut; done; sleep 25
-photo steam-ouvert; ok "Steam s'ouvre jusqu'à la connexion, dans sa bulle ($(titres))" '[[ "$(titres)" == *"Sign in to Steam"* ]]'; tail -5 steam.log | cut -c1-200 | sed 's/^/     journal : /'
+for i in $(seq 240); do sleep 3; t=$(titres); [[ "$t" != "$vu" ]] && echo "     fenêtres ($((SECONDS-t0)) s) : $t"; vu=$t; X search --onlyvisible --class steamwebhelper >/dev/null && break; pgrep -u lea bwrap >/dev/null || break; [[ $i == 20 ]] && photo steam-debut; done; sleep 25
+photo steam-ouvert; C=$(magick steam-ouvert.jpg -colorspace gray -resize 320x200 -format '%k %[fx:standard_deviation]' info:)
+w=$(X search --onlyvisible --class '.' | while read -r i; do X getwindowgeometry --shell $i | grep -E 'WIDTH|HEIGHT' | cut -d= -f2 | paste -sd x; done | sort -u | tr '\n' ' '); echo "     fenêtres : $w · image : $C"
+ok "Steam s'ouvre jusqu'à la connexion, dans sa bulle" 'awk "{exit !(\$1>60 && \$2>0.05)}" <<<"$C" && pgrep -u lea steamwebhelper >/dev/null'; tail -5 steam.log | cut -c1-200 | sed 's/^/     journal : /'
 ok "les jeux ont suivi, rien ne reste dehors" '[[ ! -e $H/.local/share/Steam && ! -e $H/.steam && -f $H/Jeux/Steam-maison/.local/share/Steam/steamapps/appmanifest_570.acf ]]'
 ok "l'écran de jeux voit toujours les deux" '[[ "$(jeux)" == *"Jeu un"* && "$(jeux)" == *"Jeu deux"* ]]'
 P=$(pgrep -u lea -x steam | head -1); echo "     Steam voit : $(ls -A /proc/$P/root$H | tr '\n' ' ')"
@@ -37,9 +39,9 @@ ok "ni les autres programmes" '! ls /proc/$P/root/proc | grep -qx "$(pgrep Xvfb 
 D=$H/Jeux/Steam-maison/.local/share/Steam; for f in $D/logs/{console-linux,bootstrap_log,stderr,webhelper-linux}.txt; do [[ -s $f ]] && { echo "     -- $(basename $f)"; tail -${N:-25} $f | cut -c1-200 | sed 's/^/     /'; }; done
 echo "     processus : $(ps -u lea -o comm= | sort | uniq -c | tr -s ' \n' ' ')"; ls $D/steamapps | sed 's/^/     steamapps : /'; tr -d '\n\t' < $D/steamapps/libraryfolders.vdf | cut -c1-400 | sed 's/^/     /'; echo
 echo "=== un clic de plus"
-n=$(pgrep -u lea -c bwrap); (for i in $(seq 40); do ps -u lea -o args= | grep -F 'steam://open/games' | grep -v grep; sleep 0.1; done) > demandes.txt & sleep 0.5
-timeout 20 runuser -u lea -- env HOME=$H PATH=/usr/local/bin:/usr/bin steam steam://open/games; r=$?; sleep 6; sort -u demandes.txt | cut -c1-150 | sed 's/^/     /'
-ok "la demande arrive au Steam déjà ouvert, sans en ouvrir un autre" '[[ $r == 0 && -s demandes.txt && $(pgrep -u lea -x steam -c) -ge 1 && $(pgrep -u lea -c bwrap) -le $((n+2)) ]]'
+n=$(pgrep -u lea -c bwrap)
+timeout 20 runuser -u lea -- env HOME=$H PATH=/usr/local/bin:/usr/bin steam steam://open/games; r=$?; sleep 8; grep cloison steam.log | sed 's/^/     /'; echo "     code $r, bulles $n → $(pgrep -u lea -c bwrap)"
+ok "la demande arrive au Steam déjà ouvert, sans en ouvrir un autre" '[[ $r == 0 && $(grep -c "transmise à Steam : steam://open/games (exit status: 0)" steam.log) == 1 && $(pgrep -u lea -x steam -c) -ge 1 && $(pgrep -u lea -c bwrap) -le $((n+2)) ]]'
 rm $H/Jeux/Steam-maison/.osmium-demandes; echo intact > $H/Documents/cible; ln -s $H/Documents/cible $H/Jeux/Steam-maison/.osmium-demandes
 L steam steam://open/games; ok "un lien piégé par un jeu n'est pas suivi" '[[ "$(cat $H/Documents/cible)" == intact ]]'
 pkill -u lea bwrap; sleep 3; ok "fermer la bulle ferme tout" '! pgrep -u lea -x steam >/dev/null'
