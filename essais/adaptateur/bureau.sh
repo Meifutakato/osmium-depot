@@ -47,6 +47,10 @@ Q "store page mes" >/dev/null; sleep 8; photo 4-store
 ok "le Store la connaît, avec son icône" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|.nom+\" \"+.systeme+\" \"+(.icone!=\"\"|tostring)")" == "Obsidian Windows true" ]]'
 Q "store fermer" >/dev/null; Q "adaptateur ouvrir" >/dev/null
 ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
+if ! grep -qi obsidian /tmp/c.txt; then
+  echo "   encore là : $(pgrep -u lea -af 'coffre|bwrap|/app/' | cut -c1-120 | head -4)"; tail -3 $H/.local/share/osmium-veille/*.log $H/.local/state/osmium*/* 2>/dev/null | cut -c1-200 | sed 's/^/   V /'
+  su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W timeout 40 /usr/lib/osmium-adaptateur/coffre lancer obsidian" > /tmp/direct.txt 2>&1 & sleep 30; cut -c1-240 /tmp/direct.txt | sort -u | head -20 | sed 's/^/   D /'; U "hyprctl clients" | grep -E 'class:|title:' | head; photo 6-direct
+fi
 ok "l'îlot est revenu au repos" '[[ "$(Q "adaptateur etat")" == null ]]'
 ok "désinstaller depuis le menu la retire du coffre" '[[ "$(U "osmium-store desinstaller-infos adapte-obsidian" | jq -r .genre)" == adaptee && "$(U "osmium-store desinstaller adapte-obsidian" | jq -r .ok)" == true && "$(U "osmium-adaptateur liste")" == "[]" ]]'
 Q "store page mes" >/dev/null; U "quickshell ipc call store fermer"; L=$(U 'quickshell log' 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
