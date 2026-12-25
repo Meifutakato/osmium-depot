@@ -36,7 +36,7 @@ ok "un autre compte n'y a pas accès" '! runuser -u tom -- $C lancer obsidian >/
 ok "les fichiers de l'appli gardent le groupe de Léa" '[[ -z "$(find $M ! -group lea)" ]] || { find $M ! -group lea | head -3; false; }'
 ok "dans le menu, avec une icône" 'grep -q "^Exec=$C lancer obsidian$" $M/.local/share/applications/adapte-obsidian.desktop && [[ -s "$(sed -n s/^Icon=//p $M/.local/share/applications/adapte-obsidian.desktop)" ]]'
 cp /etc/machine-id mid; echo 0123456789abcdef0123456789abcdef > /etc/machine-id
-ok "coffre recopié sur un autre PC : refus" 'L $C lancer obsidian 2>&1 | grep -q "autre PC"'; cat mid > /etc/machine-id
+ok "coffre recopié sur un autre PC : refus" '[[ "$(L $C lancer obsidian 2>&1)" == *"autre PC"* ]]'; cat mid > /etc/machine-id
 echo "=== Obsidian pour Mac (remplace la première)"
 ok "convertie" 'L osmium-adaptateur convertir "$PWD/obsidian.dmg" 2>&1 | sed "s/^/     /"; [[ ${PIPESTATUS[0]} == 0 ]]'
 ouvrir obsidian 6 -mac
