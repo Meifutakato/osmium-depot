@@ -2,6 +2,7 @@
 # Steam en vrai, dans sa bulle : il arrive par les paquets, garde les jeux déjà là, et s'ouvre jusqu'à l'écran de connexion.
 set -uo pipefail
 R=0; ok() { if eval "$2"; then echo "✓ $1"; else echo "✗ $1"; R=1; fi; }
+[[ $(wc -c < /etc/machine-id) == 33 ]] || tr -d '\n-' < /proc/sys/kernel/random/uuid | sed 's/$/\n/' > /etc/machine-id
 cd "$(mktemp -d)"; useradd -m lea; H=/home/lea; RUN=/run/user/$(id -u lea); install -d -o lea -g lea -m 700 $RUN
 L() { runuser -u lea -- env HOME=$H DISPLAY=:9 LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN LIBGL_ALWAYS_SOFTWARE=1 PATH=/usr/local/bin:/usr/bin "$@"; }
 X() { DISPLAY=:9 xdotool "$@" 2>/dev/null; }
