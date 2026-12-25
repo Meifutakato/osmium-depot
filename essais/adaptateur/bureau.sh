@@ -72,6 +72,16 @@ if ! grep -qi obsidian /tmp/c.txt; then
 fi
 ok "l'îlot est revenu au repos" '[[ "$(Q "adaptateur etat")" == null ]]'
 ok "désinstaller depuis le menu la retire du coffre" '[[ "$(U "osmium-store desinstaller-infos adapte-obsidian" | jq -r .genre)" == adaptee && "$(U "osmium-store desinstaller adapte-obsidian" | jq -r .ok)" == true && "$(U "osmium-adaptateur liste")" == "[]" ]]'
+# Programme Windows ordinaire : double-clic → îlot → Wine installé, réglé → ouvert. sudo remplace la fenêtre de mot de passe.
+printf '#!/bin/sh\nexec sudo -n "$@"\n' > /usr/local/bin/pkexec; chmod +x /usr/local/bin/pkexec; echo 'lea ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/lea
+mkdir -p $H/Programmes; curl -fsSL -o $H/Programmes/putty.exe https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe; chown -R lea: $H/Programmes
+ok "double-clic sur un .exe : jamais Wine sans bulle" '[[ "$(U "xdg-mime query default $(U "xdg-mime query filetype $H/Programmes/putty.exe")")" == osmium-programme-windows.desktop ]]'
+U "osmium-adaptateur demander $H/Programmes/putty.exe"; attendre 30 '[[ "$(E .phase)" == choix ]]'; sleep 2; photo 6-windows "$ILOT"; ok "l'îlot propose de l'installer" '[[ "$(E .avis)" == wine ]]'
+Q "adaptateur adapter" >/dev/null; sleep 20; photo 6-windows-travail "$ILOT"; attendre 900 '[[ "$(E .phase)" == fini || "$(E .phase)" == echec ]]'; echo "   $(E -c)"; ok "installé" '[[ "$(E .phase)" == fini ]]'
+ok "Wine posé : le double-clic n'a pas changé" '[[ "$(U "xdg-mime query default application/vnd.microsoft.portable-executable")" == osmium-programme-windows.desktop ]]'
+sed -i 's/1600x900@60/1600x2000@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 4; Q "store page mes" >/dev/null; sleep 10; photo 6-windows-store; Q "store fermer" >/dev/null; sed -i 's/1600x2000@60/1600x900@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 3
+Q "adaptateur ouvrir" >/dev/null; ok "PuTTY s'ouvre sur le bureau" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi \"title:.*putty\" /tmp/c.txt"'; sleep 4; photo 6-windows-ouvert
+ok "le désinstaller la reconnaît" '[[ "$(U "osmium-store desinstaller-infos adapte-win-putty-suite" | jq -r .genre)" == adaptee ]]'
 Q "store page mes" >/dev/null; U "quickshell ipc call store fermer"; L=$(U 'quickshell log' 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
 grep -E 'Adapt|Store|shell.qml|Haut' <<<"$L" | grep -iE 'error|not a type|undefined|cannot' | sort | uniq -c | head -8
 ok "interface sans erreur dans les nouveaux fichiers" '! grep -E "(Ilot)?Adapt(er|ateur).qml" <<<"$L" | grep -qiE "error|undefined|cannot|not a type"'
