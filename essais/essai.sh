@@ -91,7 +91,12 @@ bash "$ICI/outils/signer.sh" promus d-stable "$CLE" >/dev/null
 [[ "$(bash "$C" lot d-stable)" == "$lot3" ]] && cmp -s d-essai/$lot3 d-stable/$lot3 || rate "stable différent de ce qui a été essayé"
 bash "$C" pause d-essai/suivi.txt; [[ -z "$(bash "$C" choisir d-essai/suivi.txt auto $((9*J)) 2>/dev/null)" ]] || rate "pause ignorée"
 bash "$C" reprendre d-essai/suivi.txt
-ok "r3 promu, r6 en échec retenu, pause respectée"
+[[ -z "$(bash "$C" arch d-essai/suivi.txt auto $((9*J)))" ]] || rate "date d'Arch inventée"
+bash "$C" noter d-essai/suivi.txt ok d-essai $((10*J)) 2026/12/20; bash "$C" noter d-essai/suivi.txt echec d-essai $((11*J)) 2026/12/21
+[[ -z "$(bash "$C" arch d-essai/suivi.txt auto $((11*J)))" && "$(bash "$C" arch d-essai/suivi.txt auto $((14*J)))" == 2026/12/20 && "$(bash "$C" arch d-essai/suivi.txt maintenant $((12*J)))" == 2026/12/20 ]] || rate "date d'Arch"
+[[ "$(bash "$C" choisir d-essai/suivi.txt auto $((14*J)))" == osmium-essai-0.1.0.r6-1-x86_64.pkg.tar.zst ]] || rate "lot avec date"
+if bash "$C" noter d-essai/suivi.txt ok d-essai $((15*J)) "../../x" 2>/dev/null; then rate "date d'Arch fausse acceptée"; fi
+ok "r3 promu, r6 en échec retenu, pause respectée, date d'Arch du lot réussi"
 
 echo "6. Refus"
 F=depot/osmium-essai-0.1.0.r3-1-x86_64.pkg.tar.zst

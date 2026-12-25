@@ -51,6 +51,11 @@ Gratuit à utiliser, lecture permise ; ni revente, ni redistribution sans accord
 2. Le lot complet est installé dans un vrai Arch démarré : sur un PC neuf, puis sur un PC stable qui se met à jour.
 3. S'il passe, il attend 3 jours, puis ses fichiers, exactement les mêmes, passent dans **stable**. S'il échoue, il n'y va jamais.
 
+**Paquets d'Arch.** Chaque nuit, le lot est essayé avec Arch à une date précise. Quand le lot passe dans stable, cette date passe
+avec lui (`arch.txt`, signé) : les PC sur stable reçoivent exactement les versions essayées, soit 3 à 4 jours de retard sur Arch. La liste
+vient des archives d'Arch, les paquets des miroirs habituels. Canal essai : Arch en direct. Une faille grave : choix `maintenant`
+ci-dessous. Si le projet s'arrête plus de 21 jours, les PC repassent seuls à Arch en direct. S'en passer : `arch=direct` dans `/etc/osmium-maj.conf`.
+
 Changer de canal : Paramètres › Mises à jour, ou `sudo osmium-maj canal essai` / `stable`.
 
 À la main : Actions › **Paquets** › Run workflow, choix « stable » : `maintenant` (correction urgente), `pause` (un problème est

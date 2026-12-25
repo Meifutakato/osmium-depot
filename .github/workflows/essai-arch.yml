@@ -1,0 +1,37 @@
+# Branche « arch-date » : la date d'Arch du canal stable, essayée sans rien signer ni publier
+name: Essai date d'Arch
+on:
+  push:
+    branches: [arch-date]
+permissions:
+  contents: read
+concurrency:
+  group: essai-arch
+  cancel-in-progress: true
+jobs:
+  pc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [arch, canaux]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: arch-date
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/${{ matrix.essai }}/essai.sh
+  lot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [neuf, mise-a-jour]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm --privileged -v "$PWD:/depot:ro" -e ARCH_DATE="$(date -u -d yesterday +%Y/%m/%d)" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
