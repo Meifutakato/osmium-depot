@@ -20,7 +20,7 @@ vrai wine putty.msi "$PT/w64/$(curl -fsSL $PT/w64/ | grep -oE 'putty-64bit-[0-9.
 vrai wine sharex.exe "$(gh_lien ShareX/ShareX 'setup-x64\.exe$')"
 vrai wine yt-dlp.exe "$(gh_lien yt-dlp/yt-dlp '/yt-dlp\.exe$')"
 vrai wine sharex-portable.zip "$(gh_lien ShareX/ShareX 'portable-x64\.zip$')"
-vrai wine keepassxc.zip "$(gh_lien keepassxreboot/keepassxc '[Ww]in64.*\.zip$')"
+vrai wine keepassxc.zip "$(gh_lien keepassxreboot/keepassxc '[Ww]in.*\.zip$')"
 vrai impossible putty-arm.exe $PT/wa64/putty.exe
 vrai impossible iterm.zip https://iterm2.com/downloads/stable/latest
 vrai impossible rectangle.dmg "$(gh_lien rxhanson/Rectangle '\.dmg$')"
@@ -30,5 +30,4 @@ vrai linux obsidian.AppImage "$(gh_lien obsidianmd/obsidian-releases '/Obsidian-
 if [[ -f f/vscode-windows.zip ]]; then mkdir d; bsdtar -xf f/vscode-windows.zip -C d
   for c in d d/Code.exe; do j=$(osmium-adaptateur analyser $c --json); [[ $(jq -r .avis <<<"$j") == convertible ]] && echo "✓ VS Code décompressé ($c)" || { echo "✗ VS Code décompressé ($c)"; R=1; }; jq -r '.raisons[]' <<<"$j" | sed 's/^/     /'; done; fi
 if [[ -f f/keepassxc.zip ]]; then mkdir k; bsdtar -xf f/keepassxc.zip -C k; osmium-adaptateur analyser k | sed 's/^/     /'; fi
-for f in Obsidian.exe rectangle.dmg obsidian.dmg; do echo "     DEBUG $f"; timeout 60 bwrap --unshare-all --die-with-parent --new-session --clearenv --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib /lib64 --proc /proc --dev /dev --tmpfs /tmp --ro-bind "$PWD/f/$f" /f /usr/bin/7z l -ba -slt -p- /f 2>&1 | grep -v '^$' | head -12 | sed 's/^/     D /'; 7z l -ba -slt "f/$f" 2>&1 | grep -aE '^Path|rror' | head -8 | sed 's/^/     N /'; done
 [[ $R == 0 ]] && echo "TOUT EST BON" || echo "DES ESSAIS ONT ÉCHOUÉ"; exit $R
