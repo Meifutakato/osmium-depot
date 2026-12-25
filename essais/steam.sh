@@ -25,7 +25,7 @@ jeux() { L osmium-jeux etat 2>/dev/null; }
 ok "l'écran de jeux voit les deux" '[[ "$(jeux)" == *"Jeu un"* && "$(jeux)" == *"Jeu deux"* ]]'
 echo "=== le vrai Steam"
 Xvfb :9 -screen 0 1280x800x24 -nolisten tcp >/dev/null 2>&1 & sleep 2; DISPLAY=:9 openbox >/dev/null 2>&1 & sleep 1
-L steam > steam.log 2>&1 & t0=$SECONDS; vu=""
+(L steam > steam.log 2>&1; echo "code $? après $((SECONDS)) s" >> steam.log) & t0=$SECONDS; vu=""
 for i in $(seq 240); do sleep 3; t=$(titres); [[ "$t" != "$vu" ]] && echo "     fenêtres ($((SECONDS-t0)) s) : $t"; vu=$t; [[ "$t" == *"Sign in to Steam"* ]] && break; pgrep -u lea bwrap >/dev/null || break; [[ $i == 20 ]] && photo steam-debut; done; sleep 25
 photo steam-ouvert; ok "Steam s'ouvre jusqu'à la connexion, dans sa bulle ($(titres))" '[[ "$(titres)" == *"Sign in to Steam"* ]]'; tail -5 steam.log | cut -c1-200 | sed 's/^/     journal : /'
 ok "les jeux ont suivi, rien ne reste dehors" '[[ ! -e $H/.local/share/Steam && ! -e $H/.steam && -f $H/Jeux/Steam-maison/.local/share/Steam/steamapps/appmanifest_570.acf ]]'
@@ -33,6 +33,8 @@ ok "l'écran de jeux voit toujours les deux" '[[ "$(jeux)" == *"Jeu un"* && "$(j
 P=$(pgrep -u lea -x steam | head -1); echo "     Steam voit : $(ls -A /proc/$P/root$H | tr '\n' ' ')"
 ok "Steam ne voit pas tes documents" '[[ -n "$P" && ! -e /proc/$P/root$H/Documents && -d /proc/$P/root$H/Games/Steam/steamapps ]]'
 ok "ni les autres programmes" '! ls /proc/$P/root/proc | grep -qx "$(pgrep Xvfb | head -1)" || [[ $(ls /proc/$P/root/proc | grep -c "^[0-9]") -lt $(ls /proc | grep -c "^[0-9]") ]]'
+D=$H/Jeux/Steam-maison/.local/share/Steam; for f in $D/logs/{console-linux,bootstrap_log,stderr,webhelper-linux}.txt; do [[ -s $f ]] && { echo "     -- $(basename $f)"; tail -${N:-25} $f | cut -c1-200 | sed 's/^/     /'; }; done
+echo "     processus : $(ps -u lea -o comm= | sort | uniq -c | tr -s ' \n' ' ')"; ls $D/steamapps | sed 's/^/     steamapps : /'; tr -d '\n\t' < $D/steamapps/libraryfolders.vdf | cut -c1-400 | sed 's/^/     /'; echo
 echo "=== un clic de plus"
 n=$(pgrep -u lea -c bwrap); (for i in $(seq 40); do ps -u lea -o args= | grep -F 'steam://open/games' | grep -v grep; sleep 0.1; done) > demandes.txt & sleep 0.5
 timeout 20 runuser -u lea -- env HOME=$H PATH=/usr/local/bin:/usr/bin steam steam://open/games; r=$?; sleep 6; sort -u demandes.txt | cut -c1-150 | sed 's/^/     /'
