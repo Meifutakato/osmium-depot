@@ -20,8 +20,31 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: apparmor
+          ref: ${{ matrix.essai == 'vue' && 'fusion-securite' || 'apparmor' }}
           path: osmiumos
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/apparmor/${{ matrix.essai }}.sh
+  paquet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: depot }
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: apparmor
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p seul && cp -r depot/paquets/osmium-apparmor seul/
+          docker run --rm -v "$PWD:/w" -e PAQUETS=/w/seul archlinux:latest bash -c '
+            set -e; pacman -Syu --noconfirm --needed base-devel rust git apparmor >/dev/null 2>&1
+            bash /w/depot/outils/fabriquer.sh /w/osmiumos /tmp/s; pacman -U --noconfirm /tmp/s/*.zst 2>&1 | tail -4
+            pacman -Qkk osmium-apparmor; pacman -Ql osmium-apparmor | grep -v "/$"
+            for p in /etc/apparmor.d/osmium-*; do apparmor_parser -QK "$p" && echo "✓ profil valide : $p"; done
+            ! systemctl is-enabled osmium-apparmor.service && echo "✓ installé, pas activé"
+            pacman -R --noconfirm osmium-apparmor 2>&1 | tail -3; ! ls /etc/apparmor.d/osmium-* 2>/dev/null && echo "✓ désinstallé proprement"'
