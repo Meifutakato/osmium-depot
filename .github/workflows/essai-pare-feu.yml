@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        essai: [osmiumos, parefeu]
+        essai: [osmiumos, parefeu, parametres-vue]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -25,3 +25,13 @@ jobs:
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 -e ESSAI_BRANCHE_DEPOT=pare-feu archlinux:latest bash /depot/essais/${{ matrix.essai }}/essai.sh
+  lot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [neuf, mise-a-jour]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm --privileged -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
