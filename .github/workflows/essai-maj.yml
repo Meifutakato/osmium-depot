@@ -1,0 +1,27 @@
+# Branche « maj-sure » : les mises à jour plus sûres (dépôt privé, même nom de branche), essayées sans rien signer ni publier
+name: Essai Mises à jour
+on:
+  push:
+    branches: [maj-sure]
+permissions:
+  contents: read
+concurrency:
+  group: essai-maj
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [maj, canaux]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: maj-sure
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/${{ matrix.essai }}/essai.sh
