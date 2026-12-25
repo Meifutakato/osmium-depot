@@ -1,0 +1,23 @@
+name: Essai fusion
+on:
+  push:
+    branches: [fusion-securite]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [osmiumos/essai, parefeu/essai, telephone/essai, link/essai, parametres-vue/essai, apparmor/essai, apparmor/vue]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: fusion-securite
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 -e ESSAI_BRANCHE_DEPOT=fusion-securite archlinux:latest bash /depot/essais/${{ matrix.essai }}.sh
