@@ -31,3 +31,12 @@ jobs:
           rm -rf osmiumos
       - run: bash essais/adaptateur/essai.sh
         env: {GH_TOKEN: "${{ github.token }}"}
+  conversion:
+    runs-on: ubuntu-24.04
+    container: {image: "archlinux:base-devel", options: "--privileged --shm-size=1g"}
+    timeout-minutes: 30
+    steps:
+      - run: pacman -Syu --noconfirm --needed jq 7zip xorg-server-xvfb imagemagick ttf-dejavu gtk3 nss alsa-lib libxss libxtst mesa procps-ng >/dev/null
+      - uses: actions/checkout@v5
+      - run: bash essais/adaptateur/conversion.sh
+        env: {GH_TOKEN: "${{ github.token }}"}
