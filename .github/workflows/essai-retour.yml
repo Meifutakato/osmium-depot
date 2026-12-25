@@ -15,15 +15,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [boot, efi, vue]
+        cas: [boot, efi, vue, maj, canaux]
     steps:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: maj-retour
+          ref: fusion-maj
           path: osmiumos
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: |
-          F=essai.sh; [ "${{ matrix.cas }}" = vue ] && F=vue.sh
-          docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e CAS=${{ matrix.cas }} archlinux:latest bash /depot/essais/retour/$F
+          case "${{ matrix.cas }}" in vue) F=retour/vue.sh ;; maj|canaux) F=${{ matrix.cas }}/essai.sh ;; *) F=retour/essai.sh ;; esac
+          docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e CAS=${{ matrix.cas }} archlinux:latest bash /depot/essais/$F
