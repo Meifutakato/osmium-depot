@@ -1,0 +1,42 @@
+# Branche « adaptateur » : paquet fabriqué sans être signé ni publié, essayé sur de vraies applis
+name: Essai Adaptateur
+on:
+  push:
+    branches: [adaptateur]
+permissions:
+  contents: read
+concurrency:
+  group: essai-adaptateur
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    container: {image: "archlinux:base-devel", options: --privileged}
+    timeout-minutes: 30
+    steps:
+      - run: pacman -Syu --noconfirm --needed git rust openssh jq 7zip bubblewrap >/dev/null
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: adaptateur
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p sortie /tmp/rec; cp -r paquets/osmium-adaptateur /tmp/rec/
+          PAQUETS=/tmp/rec bash outils/fabriquer.sh osmiumos sortie
+          pacman -U --noconfirm sortie/*.pkg.tar.zst >/dev/null
+          rm -rf osmiumos
+      - run: bash essais/adaptateur/essai.sh
+        env: {GH_TOKEN: "${{ github.token }}"}
+  conversion:
+    runs-on: ubuntu-24.04
+    container: {image: "archlinux:base-devel", options: "--privileged --shm-size=1g"}
+    timeout-minutes: 30
+    steps:
+      - run: pacman -Syu --noconfirm --needed jq 7zip xorg-server-xvfb imagemagick ttf-dejavu gtk3 nss alsa-lib libxss libxtst mesa procps-ng >/dev/null
+      - uses: actions/checkout@v5
+      - run: bash essais/adaptateur/conversion.sh
+        env: {GH_TOKEN: "${{ github.token }}"}
