@@ -1,0 +1,8 @@
+# Le coffre des applis adaptées : seul ce programme porte le groupe qui ouvre /var/lib/osmium-adaptateur
+post_install() {
+  systemd-sysusers osmium-adaptateur.conf
+  systemd-tmpfiles --create osmium-adaptateur.conf
+  chown root:osmium-adaptateur /usr/lib/osmium-adaptateur/coffre
+  chmod 2755 /usr/lib/osmium-adaptateur/coffre
+}
+post_upgrade() { post_install; }
