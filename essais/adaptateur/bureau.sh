@@ -91,8 +91,23 @@ ok "Wine posé : le double-clic n'a pas changé" '[[ "$(U "xdg-mime query defaul
 sed -i 's/1600x900@60/1600x2000@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 4; Q "store page mes" >/dev/null; sleep 10; photo 6-windows-store; Q "store fermer" >/dev/null; sed -i 's/1600x2000@60/1600x900@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 3
 Q "adaptateur ouvrir" >/dev/null; ok "PuTTY s'ouvre sur le bureau" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi \"title:.*putty\" /tmp/c.txt"'; sleep 4; photo 6-windows-ouvert
 ok "le désinstaller la reconnaît" '[[ "$(U "osmium-store desinstaller-infos adapte-win-putty-suite" | jq -r .genre)" == adaptee ]]'
+# Composants : un clic, plus jamais une commande à taper
+K() { U "osmium-maj composants" | jq -r ".[]|select(.nom==\"$1\")|.present"; }
+Q "store fermer" >/dev/null; echo "   $(U "osmium-maj composants" | jq -c "map({(.nom):.present})|add")"
+Q "parametres page apropos" >/dev/null; sleep 4; Q "parametres defiler 99999" >/dev/null; sleep 2; photo 7-composants
+ok "le masquage des captures n'est pas là au départ" '[[ "$(K captures)" == false ]]'
+ok "sans mot de passe, rien n'est installé et c'est dit" 'mv /usr/local/bin/pkexec /tmp/pk; printf "#!/bin/sh\nexit 126\n" > /usr/local/bin/pkexec; chmod +x /usr/local/bin/pkexec; r=$(U "osmium-maj composant captures" 2>&1); mv /tmp/pk /usr/local/bin/pkexec; [[ "$r" == *"mot de passe non donné"* && "$(K captures)" == false ]]'
+ok "installé d'un clic" 'U "osmium-maj composant captures" && [[ "$(K captures)" == true ]] && command -v tesseract >/dev/null'
+mkdir /tmp/cla; mv /var/lib/clamav/* /tmp/cla/; Q "parametres page securite" >/dev/null; sleep 5; photo 7-antivirus
+ok "base antivirus absente : le composant la retélécharge" '[[ "$(K antivirus)" == false ]] && U "osmium-maj composant antivirus" && [[ "$(K antivirus)" == true ]]'; [[ "$(K antivirus)" == true ]] || cp -a /tmp/cla/. /var/lib/clamav/
+ok "un nom inventé est refusé, même en root" '! U "osmium-maj composant linux" >/dev/null 2>&1 && ! osmium-maj composant-root "captures --overwrite" >/dev/null 2>&1'
+ok "la partie root refuse un compte ordinaire" '! U "osmium-maj composant-root captures" >/dev/null 2>&1'
+for p in apropos securite telephone jeux bluetooth; do Q "parametres page $p" >/dev/null; sleep 3; done; Q "parametres fermer" >/dev/null
+for p in vue regles windows analyste isolation; do Q "defender page $p" >/dev/null; sleep 3; [[ $p == analyste ]] && photo 7-analyste; done; Q "defender fermer" >/dev/null
+for w in taches agenda mail maj; do Q "$w ouvrir" >/dev/null; sleep 3; Q "$w fermer" >/dev/null; done
 Q "store page mes" >/dev/null; U "quickshell ipc call store fermer"; L=$(U 'quickshell log' 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
-grep -E 'Adapt|Store|shell.qml|Haut' <<<"$L" | grep -iE 'error|not a type|undefined|cannot' | sort | uniq -c | head -8
-ok "interface sans erreur dans les nouveaux fichiers" '! grep -E "(Ilot)?Adapt(er|ateur).qml" <<<"$L" | grep -qiE "error|undefined|cannot|not a type"'
+grep -E 'Adapt|Store|shell.qml|Haut|PCompos|PMettre|Defender|Page[A-Z]|Mail|Agenda|Gestionnaire' <<<"$L" | grep -iE 'error|not a type|undefined|cannot' | sort | uniq -c | head -8
+ok "aucune page ne renvoie au terminal" '! grep -rnE "phase[0-9][a-z]*_|pacman -S|[Ee]n root" /usr/share/osmiumos/quickshell --include=*.qml | grep -vE ":[0-9]+: *//"'
+ok "interface sans erreur dans les nouveaux fichiers" '! grep -E "Adapt(er|ateur).qml|PCompos|PMettre|Defender[A-Za-z]*.qml|Page[A-Z][A-Za-z]*.qml|Store[A-Za-z]*.qml|Mail.qml|Agenda.qml|Gestionnaire" <<<"$L" | grep -qiE "error|undefined|cannot|not a type"'
 for f in /tmp/sortie/*.jpg; do n=$(basename "$f" .jpg); i=0; base64 -w 3000 "$f" | while read -r m; do echo "IMG $n $i $m"; i=$((i+1)); done; done
 [[ $R == 0 ]] && echo "TOUT EST BON" || echo "DES ESSAIS ONT ÉCHOUÉ"; exit $R
