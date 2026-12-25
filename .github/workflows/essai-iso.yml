@@ -35,7 +35,13 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      matrix: {methode: [copie, web]}
+      matrix:
+        include:
+          - {methode: copie, cas: tout}
+          - {methode: web, cas: tout}
+          - {methode: copie, cas: cle}
+          - {methode: copie, cas: chiffre}
+          - {methode: copie, cas: windows}
     steps:
       - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost; df -h / | tail -1
       - uses: actions/checkout@v5
@@ -43,4 +49,4 @@ jobs:
       - uses: actions/download-artifact@v5
         with: {name: paquets-iso, path: iso/locaux}
       - run: docker run --rm --privileged -v "$PWD/iso:/iso" -e COMPRESSION=rapide -e PAQUETS_LOCAUX=/iso/locaux -e TRAVAIL=/tmp/osmium-iso archlinux:latest bash /iso/construire.sh
-      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/iso:/iso:ro" -e LOCAUX=/iso/locaux debian:trixie bash -c 'bash /iso/essais/essai.sh /iso/sortie/*.iso ${{ matrix.methode }}'
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/iso:/iso:ro" -e LOCAUX=/iso/locaux debian:trixie bash -c 'bash /iso/essais/essai.sh /iso/sortie/*.iso ${{ matrix.methode }} ${{ matrix.cas }}'
