@@ -18,6 +18,8 @@ CARTE=""; for c in /sys/class/drm/card[0-9]; do d=$(basename "$(readlink -f $c/d
 chmod 666 /dev/dri/card* 2>/dev/null; seatd -u lea >/tmp/seatd.log 2>&1 & sleep 1
 RUN=/run/user/$(id -u lea); mkdir -p $RUN /tmp/sortie; chown lea: $RUN /tmp/sortie; chmod 700 $RUN
 echo 'hl.monitor({ output = "", mode = "1600x900@60", position = "0x0", scale = 1 })' > $H/.config/hypr/perso.lua; chown lea: $H/.config/hypr/perso.lua
+# Pas de systemd de session dans ce conteneur : « systemd-run » lance simplement le programme
+printf '#!/bin/bash\nwhile [[ $# -gt 0 && "$1" != -- ]]; do shift; done; shift; exec "$@"\n' > /usr/local/bin/systemd-run; chmod +x /usr/local/bin/systemd-run
 EX=$(sed -n 's/^Exec=//p' /usr/share/wayland-sessions/osmiumos.desktop)
 su lea -c "XDG_RUNTIME_DIR=$RUN XDG_CURRENT_DESKTOP=Hyprland LIBSEAT_BACKEND=seatd AQ_DRM_DEVICES=$CARTE LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software dbus-run-session -- $EX" > /tmp/session.log 2>&1 &
 attendre 60 'ls $RUN/hypr/*/hyprland.lock >/dev/null 2>&1 && pgrep -u lea -x quickshell >/dev/null'; sleep 20
@@ -48,8 +50,16 @@ ok "le Store la connaît, avec son icône" '[[ "$(U "osmium-store mes" | jq -r "
 Q "store fermer" >/dev/null; Q "adaptateur ouvrir" >/dev/null
 ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
 if ! grep -qi obsidian /tmp/c.txt; then
-  echo "   encore là : $(pgrep -u lea -af 'coffre|bwrap|/app/' | cut -c1-120 | head -4)"; tail -3 $H/.local/share/osmium-veille/*.log $H/.local/state/osmium*/* 2>/dev/null | cut -c1-200 | sed 's/^/   V /'
-  su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W timeout 40 /usr/lib/osmium-adaptateur/coffre lancer obsidian" > /tmp/direct.txt 2>&1 & sleep 30; cut -c1-240 /tmp/direct.txt | sort -u | head -20 | sed 's/^/   D /'; U "hyprctl clients" | grep -E 'class:|title:' | head; photo 6-direct
+  cp -r /var/lib/osmium-adaptateur/$(id -u lea)/obsidian/app /tmp/obs; chmod -R a+rX /tmp/obs; pacman -S --noconfirm --needed obsidian xorg-xwayland >/dev/null 2>&1
+  voir() {  # nom, commande : une fenêtre en combien de temps ?
+    local n=$1 i; su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W DISPLAY=:0 ELECTRON_OZONE_PLATFORM_HINT=auto XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland timeout 60 $2" > /tmp/v.txt 2>&1 &
+    for i in $(seq 50); do sleep 1; U "hyprctl clients" | grep -qi 'title:.*obsidian' && break; done; echo "   D $n : $([[ $i == 50 ]] && echo "pas de fenêtre en 50 s" || echo "fenêtre en $i s")"
+    grep -iE 'gpu|wayland|ozone|egl|gbm|vulkan|viz|fatal' /tmp/v.txt | cut -c1-200 | sort -u | head -6 | sed 's/^/     D   /'; pkill -u lea -f 'obsidian' ; sleep 3; }
+  voir "version Linux officielle d'Arch" "obsidian --user-data-dir=/tmp/u1"
+  voir "adaptée, dans sa bulle" "/usr/lib/osmium-adaptateur/coffre lancer obsidian"
+  voir "adaptée, sans bulle" "/tmp/obs/obsidian --user-data-dir=/tmp/u2"
+  voir "adaptée, sans bulle, sans carte graphique" "/tmp/obs/obsidian --user-data-dir=/tmp/u3 --disable-gpu"
+  voir "adaptée, sans bulle, X11" "/tmp/obs/obsidian --user-data-dir=/tmp/u4 --ozone-platform=x11"
 fi
 ok "l'îlot est revenu au repos" '[[ "$(Q "adaptateur etat")" == null ]]'
 ok "désinstaller depuis le menu la retire du coffre" '[[ "$(U "osmium-store desinstaller-infos adapte-obsidian" | jq -r .genre)" == adaptee && "$(U "osmium-store desinstaller adapte-obsidian" | jq -r .ok)" == true && "$(U "osmium-adaptateur liste")" == "[]" ]]'
