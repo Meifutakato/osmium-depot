@@ -46,13 +46,13 @@ ouvrir joplin 25 ""
 echo "=== mises à jour"
 ancienne() { curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$1/releases?per_page=30" | jq -r '[.[]|select(.prerelease|not)|.assets[].browser_download_url]|.[]' | grep -E "$2" | sort -uV | tail -2 | head -1; }
 dit() { L osmium-adaptateur liste | jq -r ".[]|select(.id==\"$1\")|$2"; }
-for x in "obsidian obsidianmd/obsidian-releases /Obsidian-[0-9.]+\.exe$" "joplin laurent22/joplin /Joplin-Setup-[0-9.]+\.exe$"; do set -- $x
-  f=$(ancienne $2 "$3"); [[ -n "$f" ]] && curl -fsSL -o ancien-$1.exe "$f" && chmod 644 ancien-$1.exe || { echo "— $1 : pas d'ancienne version trouvée"; continue; }
-  L osmium-adaptateur retirer $1 >/dev/null 2>&1
-  ok "$1 : ancienne version adaptée ($(basename "$f"))" 'L osmium-adaptateur convertir "$PWD/ancien-$1.exe" >/tmp/a.txt 2>&1 || { tail -3 /tmp/a.txt; false; }'; grep -i "pas ouverte" /tmp/a.txt
-  v0=$(dit $1 .version); echo "   source : $(dit $1 .source)"
-  L osmium-adaptateur verifier --frais; ok "$1 : nouvelle version vue ($v0 → $(dit $1 .nouvelleVersion))" '[[ "$(dit $1 .maj)" == true ]]'
-  ok "$1 : mise à jour" 'L osmium-adaptateur maj $1 2>&1 | sed "s/^/     /"; [[ ${PIPESTATUS[0]} == 0 && "$(dit $1 .version)" != "$v0" && "$(dit $1 .avant)" == "$v0" ]]'
+for x in "obsidian obsidianmd/obsidian-releases /Obsidian-[0-9.]+\.exe$" "joplin laurent22/joplin /Joplin-Setup-[0-9.]+\.exe$"; do set -- $x; ap=$1 dep=$2 motif=$3
+  f=$(ancienne $dep "$motif"); [[ -n "$f" ]] && curl -fsSL -o ancien-$ap.exe "$f" && chmod 644 ancien-$ap.exe || { echo "— $ap : pas d'ancienne version trouvée"; continue; }
+  L osmium-adaptateur retirer $ap >/dev/null 2>&1
+  ok "$ap : ancienne version adaptée ($(basename "$f"))" 'L osmium-adaptateur convertir "$PWD/ancien-$ap.exe" >/tmp/a.txt 2>&1 || { tail -3 /tmp/a.txt; false; }'; grep -i "pas ouverte" /tmp/a.txt
+  v0=$(dit $ap .version); echo "   source : $(dit $ap .source)"
+  L osmium-adaptateur verifier --frais; ok "$ap : nouvelle version vue ($v0 → $(dit $ap .nouvelleVersion))" '[[ "$(dit $ap .maj)" == true ]]'
+  ok "$ap : mise à jour" 'L osmium-adaptateur maj $ap 2>&1 | sed "s/^/     /"; [[ ${PIPESTATUS[0]} == 0 && "$(dit $ap .version)" != "$v0" && "$(dit $ap .avant)" == "$v0" ]]'
 done
 ouvrir joplin 3 -maj
 cp -r $V/$U/joplin casse; jq -c '.version="99.0"' casse/info.json > i.json && mv i.json casse/info.json; printf '#!/bin/sh\nsleep 1\n' > casse/app/joplin; chmod -R a+rX casse; chmod +x casse/app/joplin; vj=$(dit joplin .version)
