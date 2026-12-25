@@ -43,6 +43,23 @@ ouvrir obsidian 6 -mac
 echo "=== Joplin pour Windows"
 ok "convertie" 'L osmium-adaptateur convertir "$PWD/joplin.exe" 2>&1 | sed "s/^/     /"; [[ ${PIPESTATUS[0]} == 0 ]]'
 ouvrir joplin 25 ""
+echo "=== mises à jour"
+ancienne() { curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$1/releases?per_page=30" | jq -r '[.[]|select(.prerelease|not)|.assets[].browser_download_url]|.[]' | grep -E "$2" | sort -uV | tail -2 | head -1; }
+dit() { L osmium-adaptateur liste | jq -r ".[]|select(.id==\"$1\")|$2"; }
+for x in "obsidian obsidianmd/obsidian-releases /Obsidian-[0-9.]+\.exe$" "joplin laurent22/joplin /Joplin-Setup-[0-9.]+\.exe$"; do set -- $x; ap=$1 dep=$2 motif=$3
+  f=$(ancienne $dep "$motif"); [[ -n "$f" ]] && curl -fsSL -o ancien-$ap.exe "$f" && chmod 644 ancien-$ap.exe || { echo "— $ap : pas d'ancienne version trouvée"; continue; }
+  L osmium-adaptateur retirer $ap >/dev/null 2>&1
+  ok "$ap : ancienne version adaptée ($(basename "$f"))" 'L osmium-adaptateur convertir "$PWD/ancien-$ap.exe" >/tmp/a.txt 2>&1 || { tail -3 /tmp/a.txt; false; }'; grep -i "pas ouverte" /tmp/a.txt
+  v0=$(dit $ap .version); echo "   source : $(dit $ap .source)"
+  L osmium-adaptateur verifier --frais; ok "$ap : nouvelle version vue ($v0 → $(dit $ap .nouvelleVersion))" '[[ "$(dit $ap .maj)" == true ]]'
+  ok "$ap : mise à jour" 'L osmium-adaptateur maj $ap 2>&1 | sed "s/^/     /"; [[ ${PIPESTATUS[0]} == 0 && "$(dit $ap .version)" != "$v0" && "$(dit $ap .avant)" == "$v0" ]]'
+done
+ouvrir joplin 3 -maj
+cp -r $V/$U/joplin casse; jq -c '.version="99.0"' casse/info.json > i.json && mv i.json casse/info.json; printf '#!/bin/sh\nsleep 1\n' > casse/app/joplin; chmod -R a+rX casse; chmod +x casse/app/joplin; vj=$(dit joplin .version)
+ok "une nouvelle version qui ne s'ouvre pas est refusée, l'ancienne reste" '[[ "$(L $C mettre-a-jour "$PWD/casse" 2>&1)" == *"ne s'"'"'ouvre pas"* && "$(dit joplin .version)" == "$vj" ]]'
+ok "revenir à la version d'avant" 'L osmium-adaptateur revenir joplin && [[ "$(dit joplin .version)" != "$vj" && "$(dit joplin .refusee)" == "$vj" && "$(dit joplin .maj)" == false ]]'
+ok "deux adaptations en même temps : chacune son tour" 'L osmium-adaptateur convertir "$PWD/ancien-obsidian.exe" >/tmp/p1 2>&1 & p1=$!; L osmium-adaptateur convertir "$PWD/ancien-joplin.exe" >/tmp/p2 2>&1; r=$?; wait $p1 && [[ $r == 0 && "$(L osmium-adaptateur liste | jq length)" == 2 ]]'
+ok "suivi coupé : plus de recherche" 'L osmium-adaptateur suivre obsidian non && [[ "$(dit obsidian .suivi)" == false ]]'
 echo "=== retirer"
 L osmium-adaptateur liste | cut -c1-600 | sed 's/^/     /'
 ok "retirée du coffre et du menu, ses données restent" 'L osmium-adaptateur retirer obsidian >/dev/null && [[ ! -e $V/$U/obsidian && ! -e $M/.local/share/applications/adapte-obsidian.desktop && -d $M/.local/share/osmium-adaptateur/obsidian/maison ]]'

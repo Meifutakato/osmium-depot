@@ -27,13 +27,14 @@ V=$(ls $RUN/hypr/*/hyprland.lock | tail -1); SIG=$(basename "$(dirname "$V")"); 
 U() { su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W HYPRLAND_INSTANCE_SIGNATURE=$SIG $1"; }
 Q() { U "quickshell ipc call $1"; }
 photo() { U "grim -t jpeg -q 80 ${2:+-g '$2'} /tmp/sortie/$1.jpg"; }
-ILOT="400,0 800x100"
+ILOT="400,0 800x130"
 for d in adapter adapter-travail adapter-fini adapter-wine adapter-impossible; do Q "ilot demo $d" >/dev/null; sleep 2; photo "ilot-$d" "$ILOT"; Q "adaptateur fermer" >/dev/null; sleep 1; done
 # Pas de systemd ici : le gardien est lancé à la main, comme le ferait son service
 U "osmium-gardien demon" > /tmp/gardien.log 2>&1 & sleep 4
 TEL=$(U "xdg-user-dir DOWNLOAD"); echo "   téléchargements : $TEL"
 lien() { curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$1/releases/latest" | jq -r '.assets[].browser_download_url' | grep -E "$2" | head -1; }
-curl -fsSL -o /tmp/Obsidian.exe "$(lien obsidianmd/obsidian-releases '/Obsidian-[0-9.]+\.exe$')"
+# L'avant-dernière version, pour qu'il y ait une vraie mise à jour à faire
+curl -fsSL -o /tmp/Obsidian.exe "$(curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} 'https://api.github.com/repos/obsidianmd/obsidian-releases/releases?per_page=30' | jq -r '.[]|select(.prerelease|not)|.assets[].browser_download_url' | grep -E '/Obsidian-[0-9.]+\.exe$' | sort -uV | tail -2 | head -1)"
 pacman -S --noconfirm --needed zip >/dev/null 2>&1; echo salut > /tmp/a.txt; (cd /tmp; zip -q photos.zip a.txt)
 arrive() { install -o lea -g lea -m 644 "$1" "$TEL/.$2.part" && mv "$TEL/.$2.part" "$TEL/$2"; }   # comme un navigateur qui finit
 E() { Q "adaptateur etat" | jq -r "${1:-.}" 2>/dev/null; }
@@ -45,8 +46,16 @@ ok "rien n'est installé sans accord" '[[ "$(U "osmium-adaptateur liste")" == "[
 Q "adaptateur adapter" >/dev/null; sleep 12; photo 2-travail "$ILOT"
 attendre 600 '[[ "$(E .phase)" == fini || "$(E .phase)" == echec ]]'; echo "   $(E -c)"; sleep 2; photo 3-fini "$ILOT"
 ok "adaptée après la vraie analyse d'Osmium Defender" '[[ "$(E .phase)" == fini ]]'
-Q "store page mes" >/dev/null; sleep 8; photo 4-store
-ok "le Store la connaît, avec son icône" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|.nom+\" \"+.systeme+\" \"+(.icone!=\"\"|tostring)")" == "Obsidian Windows true" ]]'
+# Écran très haut, et une fausse nouvelle version, pour voir toute la page « Mes applis »
+S=$(ls $H/.local/share/osmium-adaptateur/obsidian/suivi.json); cp -p $S /tmp/suivi.json
+jq -c '.derniere="99.0"|.vu=4000000000' /tmp/suivi.json > $S; sed -i 's/1600x900@60/1600x2000@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 4
+Q "store page mes" >/dev/null; sleep 10; photo 4-store
+cp -p /tmp/suivi.json $S; sed -i 's/1600x2000@60/1600x900@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 3
+ok "le Store la connaît, avec son icône" '[[ "$(U "osmium-store mes --frais" | jq -r ".adaptees[0]|.nom+\" \"+.systeme+\" \"+(.icone!=\"\"|tostring)")" == "Obsidian Windows true" ]]'
+ok "suivie, sur sa vraie source" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|(.suivi|tostring)+\" \"+.source")" == "true github.com/obsidianmd/obsidian-releases" ]]'
+v0=$(U "osmium-store mes --frais" | jq -r ".adaptees[0].version"); ok "le Store voit la nouvelle version (depuis la $v0)" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0].maj")" == true ]]'
+U "timeout 500 osmium-store _travail mettre-a-jour tout" >/tmp/nuit.txt 2>&1; tail -2 /tmp/nuit.txt
+ok "la mise à jour de la nuit l'a faite" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|(.maj|tostring)+\" \"+.avant")" == "false $v0" ]]'; echo "   $(U "osmium-store mes" | jq -c ".adaptees[0]|{version,avant,maj}")"
 Q "store fermer" >/dev/null; Q "adaptateur ouvrir" >/dev/null
 ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
 if ! grep -qi obsidian /tmp/c.txt; then
