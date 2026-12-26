@@ -1,0 +1,27 @@
+name: Essai corrections
+on:
+  push:
+    branches: [petites-corrections]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { branche: fichiers-disques, essai: fichiers/disques }
+          - { branche: fichiers-disques, essai: fichiers/essai }
+          - { branche: apparmor-interrompu, essai: apparmor/essai }
+          - { branche: apparmor-interrompu, essai: apparmor/vue }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: ${{ matrix.branche }}
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v /dev:/dev -v /run/udev:/run/udev:ro -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/${{ matrix.essai }}.sh
