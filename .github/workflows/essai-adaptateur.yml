@@ -25,7 +25,7 @@ jobs:
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: |
-          mkdir -p sortie /tmp/rec; cp -r paquets/osmium-{adaptateur,cloison,jeux,maj,agents,defender,gardien,ilot,mail,safezone,secours,telephone,usb,link} paquets/osmium-store paquets/osmium-interface paquets/osmiumos /tmp/rec/
+          mkdir -p sortie /tmp/rec; cp -r paquets/osmium-{adaptateur,apparmor,cloison,jeux,maj,agents,defender,gardien,ilot,mail,safezone,secours,telephone,usb,link} paquets/osmium-store paquets/osmium-interface paquets/osmiumos /tmp/rec/
           PAQUETS=/tmp/rec bash outils/fabriquer.sh osmiumos sortie
           pacman -U --noconfirm sortie/osmium-{adaptateur,cloison}-*.pkg.tar.zst >/dev/null
           rm -rf osmiumos
