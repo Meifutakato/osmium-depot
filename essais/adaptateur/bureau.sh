@@ -14,15 +14,20 @@ bash /depot/installer.sh lea essai > /tmp/i.txt 2>&1; ok "OsmiumOS installé" '[
 ok "l'adaptateur arrive avec le Store" 'pacman -Q osmium-adaptateur'
 pacman -S --noconfirm --needed seatd grim >/dev/null 2>&1
 timeout 400 freshclam > /tmp/clam.txt 2>&1; ok "base de l'antivirus" 'ls /var/lib/clamav/main.c?d >/dev/null' || tail -3 /tmp/clam.txt
-CARTE=""; for c in /sys/class/drm/card[0-9]; do d=$(basename "$(readlink -f $c/device/driver)"); [[ $d != faux_driver ]] && CARTE=/dev/dri/$(basename $c); done; [[ -n $CARTE ]] || { echo "✗ pas d'écran virtuel"; exit 1; }
+CARTES=(); for c in /sys/class/drm/card[0-9]; do d=$(basename "$(readlink -f $c/device/driver)"); n=/dev/dri/$(basename $c); echo "   écran : $n · $d · $(ls -d $c-* 2>/dev/null | xargs -rn1 basename | tr '\n' ' ')"
+  [[ $d == faux_driver || $d == vkms ]] && CARTES+=($n) || CARTES=($n "${CARTES[@]}"); done; [[ ${#CARTES[@]} -gt 0 ]] || { echo "✗ pas d'écran virtuel"; exit 1; }
+pacman -Q hyprland aquamarine mesa | tr '\n' ' '; echo
 chmod 666 /dev/dri/card* 2>/dev/null; seatd -u lea >/tmp/seatd.log 2>&1 & sleep 1
 RUN=/run/user/$(id -u lea); mkdir -p $RUN /tmp/sortie; chown lea: $RUN /tmp/sortie; chmod 700 $RUN
 echo 'hl.monitor({ output = "", mode = "1600x900@60", position = "0x0", scale = 1 })' > $H/.config/hypr/perso.lua; chown lea: $H/.config/hypr/perso.lua
 # Pas de systemd de session dans ce conteneur : « systemd-run » lance simplement le programme
 printf '#!/bin/bash\nwhile [[ $# -gt 0 && "$1" != -- ]]; do shift; done; shift; exec "$@"\n' > /usr/local/bin/systemd-run; chmod +x /usr/local/bin/systemd-run
 EX=$(sed -n 's/^Exec=//p' /usr/share/wayland-sessions/osmiumos.desktop)
+for CARTE in "${CARTES[@]}"; do   # la machine prêtée n'a pas toujours le même écran : on prend le premier qui marche
 su lea -c "XDG_RUNTIME_DIR=$RUN XDG_CURRENT_DESKTOP=Hyprland LIBSEAT_BACKEND=seatd AQ_DRM_DEVICES=$CARTE LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software dbus-run-session -- $EX" > /tmp/session.log 2>&1 &
-attendre 60 'ls $RUN/hypr/*/hyprland.lock >/dev/null 2>&1 && pgrep -u lea -x quickshell >/dev/null'; sleep 20
+if attendre 40 'ls $RUN/hypr/*/hyprland.lock >/dev/null 2>&1 && pgrep -u lea -x quickshell >/dev/null'; then echo "   bureau sur $CARTE"; break; fi
+echo "   pas de bureau sur $CARTE"; pkill -u lea -f 'start-hyprland|dbus-run-session'; sleep 2; pkill -9 -u lea; rm -rf $RUN/hypr; sleep 2
+done; sleep 20
 V=$(ls $RUN/hypr/*/hyprland.lock | tail -1); SIG=$(basename "$(dirname "$V")"); W=$(sed -n 2p "$V")
 U() { su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W HYPRLAND_INSTANCE_SIGNATURE=$SIG $1"; }
 Q() { U "quickshell ipc call $1"; }
