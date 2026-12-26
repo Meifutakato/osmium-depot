@@ -28,7 +28,22 @@ U() { su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W HYPRLAND_I
 Q() { U "quickshell ipc call $1"; }
 photo() { U "grim -t jpeg -q 80 ${2:+-g '$2'} /tmp/sortie/$1.jpg"; }
 ILOT="400,0 800x130"
+if ! U "quickshell ipc show" 2>/dev/null | grep -q "target adaptateur"; then   # bureau pas démarré : inutile de continuer, on dit pourquoi
+  echo "✗ le bureau n'a pas démarré"; echo "   programmes : $(ps -u lea -o comm= | sort | uniq -c | tr -s ' \n' ' ') · écran $W · carte $CARTE"
+  echo "=== session"; grep -v '^$' /tmp/session.log | cut -c1-240 | tail -40 | sed 's/^/   /'; echo "=== hyprland"; tail -25 $RUN/hypr/*/hyprland.log | cut -c1-220 | sed 's/^/   /'
+  echo "=== quickshell"; U "quickshell log" 2>&1 | tail -30 | cut -c1-240 | sed 's/^/   /'; echo "DES ESSAIS ONT ÉCHOUÉ"; exit 1
+fi
 for d in adapter adapter-travail adapter-fini adapter-wine adapter-impossible; do Q "ilot demo $d" >/dev/null; sleep 2; photo "ilot-$d" "$ILOT"; Q "adaptateur fermer" >/dev/null; sleep 1; done
+# Une fenêtre déjà ouverte derrière une autre revient devant (vu sur un vrai PC : « Version Linux » semblait ne rien faire)
+actif() { U "hyprctl activewindow -j" | jq -r .title; }
+Q "store ouvrir" >/dev/null; sleep 4; Q "parametres ouvrir" >/dev/null; sleep 4; echo "   devant : $(actif)"
+Q "store page categories" >/dev/null; sleep 3; ok "le Store déjà ouvert revient devant" '[[ "$(actif)" == "Osmium Store" ]]'
+Q "parametres ouvrir" >/dev/null; sleep 3; ok "les Paramètres aussi" '[[ "$(actif)" == "Paramètres OsmiumOS" ]]'
+U "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'" >/dev/null; sleep 2; Q "store page categories" >/dev/null; sleep 3
+ok "même derrière une fenêtre agrandie" '[[ "$(actif)" == "Osmium Store" ]]'; photo 8-devant
+U "hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'" >/dev/null; sleep 2; Q "store page categories" >/dev/null; sleep 3
+ok "même depuis un autre bureau" '[[ "$(actif)" == "Osmium Store" && "$(U "hyprctl activeworkspace -j" | jq .id)" == 2 ]]'
+Q "store fermer" >/dev/null; Q "parametres fermer" >/dev/null; U "hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })'" >/dev/null; sleep 2
 # Flathub : sans Internet le Store le dit et propose le bouton ; avec Internet, il se prépare tout seul
 F=(); for f in {/usr/share,/etc}/flatpak/remotes.d/flathub.flatpakrepo; do [[ -f $f ]] && { mv $f $f.cache; F+=($f); }; done; echo "   fiche Flathub livrée par Arch : ${F[*]:-non}"
 FH() { U "osmium-store mes" | jq -r .pret; }
