@@ -8,7 +8,7 @@ CAS="${1:?neuf ou mise-a-jour}"
 pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1; sed -i '/^NoExtract/d' /etc/pacman.conf
 # La date d'Arch de cet essai : la même que recevra le canal stable (rien : Arch en direct)
 if [[ "${ARCH_DATE:-}" =~ ^20[0-9]{2}/[01][0-9]/[0-3][0-9]$ ]]; then
-  { sed -n 's/^Server *= */CacheServer = /p' /etc/pacman.d/mirrorlist | head -4; echo "Server = https://archive.archlinux.org/repos/$ARCH_DATE/\$repo/os/\$arch"; } > /tmp/miroirs
+  { sed -n 's/^Server *= */CacheServer = /p' /etc/pacman.d/mirrorlist | grep -viE 'fastly|cloudflare|cdn' | head -4; echo "Server = https://archive.archlinux.org/repos/$ARCH_DATE/\$repo/os/\$arch"; } > /tmp/miroirs
   cat /tmp/miroirs > /etc/pacman.d/mirrorlist; rm -f /var/lib/pacman/sync/*; echo "Arch du $ARCH_DATE"
 fi
 pacman -Syu --noconfirm --needed arch-install-scripts >/dev/null 2>&1 || { echo "pacman a échoué"; exit 1; }
