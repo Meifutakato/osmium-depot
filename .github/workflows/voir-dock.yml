@@ -1,0 +1,10 @@
+name: Voir dock
+on: {push: {branches: [petits-defauts-dock]}}
+permissions: {contents: read}
+jobs:
+  voir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/outils-dock/voir.sh
