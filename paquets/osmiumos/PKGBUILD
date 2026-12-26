@@ -7,7 +7,7 @@ arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'osmiumos-keyring'
-         'osmium-adaptateur' 'osmium-agenda' 'osmium-agents' 'osmium-cloison' 'osmium-coffre' 'osmium-defender' 'osmium-ensemble'
+         'osmium-adaptateur' 'osmium-agenda' 'osmium-agents' 'osmium-apparmor' 'osmium-cloison' 'osmium-coffre' 'osmium-defender' 'osmium-ensemble'
          'osmium-espace' 'osmium-fichiers' 'osmium-gardien' 'osmium-gestes' 'osmium-hypr' 'osmium-ilot'
          'osmium-interface' 'osmium-jeux' 'osmium-link' 'osmium-mail' 'osmium-maj' 'osmium-pdf'
          'osmium-rempart' 'osmium-safezone' 'osmium-secours' 'osmium-store' 'osmium-taches' 'osmium-telephone'
