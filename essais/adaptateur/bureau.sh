@@ -14,20 +14,30 @@ bash /depot/installer.sh lea essai > /tmp/i.txt 2>&1; ok "OsmiumOS installé" '[
 ok "l'adaptateur arrive avec le Store" 'pacman -Q osmium-adaptateur'
 pacman -S --noconfirm --needed seatd grim >/dev/null 2>&1
 timeout 400 freshclam > /tmp/clam.txt 2>&1; ok "base de l'antivirus" 'ls /var/lib/clamav/main.c?d >/dev/null' || tail -3 /tmp/clam.txt
-CARTE=""; for c in /sys/class/drm/card[0-9]; do d=$(basename "$(readlink -f $c/device/driver)"); [[ $d != faux_driver ]] && CARTE=/dev/dri/$(basename $c); done; [[ -n $CARTE ]] || { echo "✗ pas d'écran virtuel"; exit 1; }
+CARTES=(); for c in /sys/class/drm/card[0-9]; do d=$(basename "$(readlink -f $c/device/driver)"); n=/dev/dri/$(basename $c); echo "   écran : $n · $d · $(ls -d $c-* 2>/dev/null | xargs -rn1 basename | tr '\n' ' ')"
+  [[ $d == faux_driver || $d == vkms ]] && CARTES+=($n) || CARTES=($n "${CARTES[@]}"); done; [[ ${#CARTES[@]} -gt 0 ]] || { echo "✗ pas d'écran virtuel"; exit 1; }
+pacman -Q hyprland aquamarine mesa | tr '\n' ' '; echo
 chmod 666 /dev/dri/card* 2>/dev/null; seatd -u lea >/tmp/seatd.log 2>&1 & sleep 1
 RUN=/run/user/$(id -u lea); mkdir -p $RUN /tmp/sortie; chown lea: $RUN /tmp/sortie; chmod 700 $RUN
 echo 'hl.monitor({ output = "", mode = "1600x900@60", position = "0x0", scale = 1 })' > $H/.config/hypr/perso.lua; chown lea: $H/.config/hypr/perso.lua
 # Pas de systemd de session dans ce conteneur : « systemd-run » lance simplement le programme
 printf '#!/bin/bash\nwhile [[ $# -gt 0 && "$1" != -- ]]; do shift; done; shift; exec "$@"\n' > /usr/local/bin/systemd-run; chmod +x /usr/local/bin/systemd-run
 EX=$(sed -n 's/^Exec=//p' /usr/share/wayland-sessions/osmiumos.desktop)
+for CARTE in "${CARTES[@]}"; do   # la machine prêtée n'a pas toujours le même écran : on prend le premier qui marche
 su lea -c "XDG_RUNTIME_DIR=$RUN XDG_CURRENT_DESKTOP=Hyprland LIBSEAT_BACKEND=seatd AQ_DRM_DEVICES=$CARTE LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software dbus-run-session -- $EX" > /tmp/session.log 2>&1 &
-attendre 60 'ls $RUN/hypr/*/hyprland.lock >/dev/null 2>&1 && pgrep -u lea -x quickshell >/dev/null'; sleep 20
+if attendre 40 'ls $RUN/hypr/*/hyprland.lock >/dev/null 2>&1 && pgrep -u lea -x quickshell >/dev/null'; then echo "   bureau sur $CARTE"; break; fi
+echo "   pas de bureau sur $CARTE"; pkill -u lea -f 'start-hyprland|dbus-run-session'; sleep 2; pkill -9 -u lea; rm -rf $RUN/hypr; sleep 2
+done; sleep 20
 V=$(ls $RUN/hypr/*/hyprland.lock | tail -1); SIG=$(basename "$(dirname "$V")"); W=$(sed -n 2p "$V")
 U() { su lea -c "LANG=C.UTF-8 XDG_RUNTIME_DIR=$RUN WAYLAND_DISPLAY=$W HYPRLAND_INSTANCE_SIGNATURE=$SIG $1"; }
 Q() { U "quickshell ipc call $1"; }
 photo() { U "grim -t jpeg -q 80 ${2:+-g '$2'} /tmp/sortie/$1.jpg"; }
 ILOT="400,0 800x130"
+if ! U "quickshell ipc show" 2>/dev/null | grep -q "target adaptateur"; then   # bureau pas démarré : inutile de continuer, on dit pourquoi
+  echo "✗ le bureau n'a pas démarré"; echo "   programmes : $(ps -u lea -o comm= | sort | uniq -c | tr -s ' \n' ' ') · écran $W · carte $CARTE"
+  echo "=== session"; grep -v '^$' /tmp/session.log | cut -c1-240 | tail -40 | sed 's/^/   /'; echo "=== hyprland"; tail -25 $RUN/hypr/*/hyprland.log | cut -c1-220 | sed 's/^/   /'
+  echo "=== quickshell"; U "quickshell log" 2>&1 | tail -30 | cut -c1-240 | sed 's/^/   /'; echo "DES ESSAIS ONT ÉCHOUÉ"; exit 1
+fi
 for d in adapter adapter-travail adapter-fini adapter-wine adapter-impossible; do Q "ilot demo $d" >/dev/null; sleep 2; photo "ilot-$d" "$ILOT"; Q "adaptateur fermer" >/dev/null; sleep 1; done
 # Flathub : sans Internet le Store le dit et propose le bouton ; avec Internet, il se prépare tout seul
 F=(); for f in {/usr/share,/etc}/flatpak/remotes.d/flathub.flatpakrepo; do [[ -f $f ]] && { mv $f $f.cache; F+=($f); }; done; echo "   fiche Flathub livrée par Arch : ${F[*]:-non}"
@@ -38,6 +48,28 @@ Q "store page mes" >/dev/null; sleep 10; photo 0-flathub-sans-internet; ok "sans
 Q "store fermer" >/dev/null; sleep 2; cat /tmp/hosts > /etc/hosts
 Q "store page mes" >/dev/null; ok "avec Internet : le Store prépare Flathub tout seul" 'attendre 60 "[[ \"\$(FH)\" == true ]]"'; sleep 4; photo 0-flathub-pret
 Q "store fermer" >/dev/null; for f in "${F[@]}"; do mv $f.cache $f; done
+# Une fenêtre déjà ouverte derrière une autre revient devant (vu sur un vrai PC : « Version Linux » semblait ne rien faire)
+actif() { U "hyprctl activewindow -j" | jq -r .title; }
+Q "store ouvrir" >/dev/null; sleep 4; Q "parametres ouvrir" >/dev/null; sleep 4; echo "   devant : $(actif)"
+Q "store page categories" >/dev/null; sleep 3; ok "le Store déjà ouvert revient devant" '[[ "$(actif)" == "Osmium Store" ]]'
+Q "parametres ouvrir" >/dev/null; sleep 3; ok "les Paramètres aussi" '[[ "$(actif)" == "Paramètres OsmiumOS" ]]'
+U "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'" >/dev/null; sleep 2; Q "store page categories" >/dev/null; sleep 3
+ok "même derrière une fenêtre agrandie" '[[ "$(actif)" == "Osmium Store" ]]'; photo 8-devant
+U "hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'" >/dev/null; sleep 2; Q "store page categories" >/dev/null; sleep 3
+ok "même depuis un autre bureau" '[[ "$(actif)" == "Osmium Store" && "$(U "hyprctl activeworkspace -j" | jq .id)" == 2 ]]'
+Q "store fermer" >/dev/null; Q "parametres fermer" >/dev/null; U "hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })'" >/dev/null; sleep 2
+# Dock par-dessus un jeu en plein écran : il vient au bord bas, et repart (vu sur un vrai PC : il restait affiché)
+pacman -S --noconfirm --needed gcc wayland wlr-protocols foot >/dev/null 2>&1
+(cd /tmp; X=$(find /usr/share/wlr-protocols -name 'wlr-virtual-pointer-unstable-v1.xml'); wayland-scanner client-header "$X" vp.h; wayland-scanner private-code "$X" vp.c; gcc -o souris -I/tmp /depot/essais/adaptateur/souris.c vp.c -lwayland-client) || echo "   souris virtuelle : non construite"
+trap "" PIPE; mkfifo $RUN/souris.fifo; chown lea: $RUN/souris.fifo; U "/tmp/souris 1600 900 < $RUN/souris.fifo" >/tmp/souris.txt 2>&1 & exec 7>$RUN/souris.fifo
+S() { echo "$1 $2" >&7; }; dock() { Q "barre etat"; }
+U "foot -T Jeu" >/dev/null 2>&1 & FOOT=$!; sleep 4; U "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"fullscreen\" })'" >/dev/null; S 800 400; sleep 3; echo "   devant : $(actif) · dock $(dock) · $(cat /tmp/souris.txt)"
+ok "en plein écran, le dock se cache" '[[ "$(dock)" == cachee ]]'
+S 100 897; S 100 899; sleep 2; ok "la souris au bord bas le fait revenir, et il reste tant qu'elle y est" '[[ "$(dock)" == visible ]]'; photo 9-dock-revenu
+S 100 400; sleep 3; ok "la souris repartie à côté du dock, il se recache" '[[ "$(dock)" == cachee ]]'; photo 9-dock-reparti
+S 800 899; sleep 1; S 800 850; sleep 3; ok "il reste quand la souris est dessus" '[[ "$(dock)" == visible ]]'
+S 800 400; sleep 3; ok "et repart quand elle le quitte" '[[ "$(dock)" == cachee ]]'
+exec 7>&-; pkill -u lea foot; sleep 2
 # Pas de systemd ici : le gardien est lancé à la main, comme le ferait son service
 U "osmium-gardien demon" > /tmp/gardien.log 2>&1 & sleep 4
 TEL=$(U "xdg-user-dir DOWNLOAD"); echo "   téléchargements : $TEL"
