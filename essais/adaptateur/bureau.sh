@@ -34,6 +34,15 @@ if ! U "quickshell ipc show" 2>/dev/null | grep -q "target adaptateur"; then   #
   echo "=== quickshell"; U "quickshell log" 2>&1 | tail -30 | cut -c1-240 | sed 's/^/   /'; echo "DES ESSAIS ONT ÉCHOUÉ"; exit 1
 fi
 for d in adapter adapter-travail adapter-fini adapter-wine adapter-impossible; do Q "ilot demo $d" >/dev/null; sleep 2; photo "ilot-$d" "$ILOT"; Q "adaptateur fermer" >/dev/null; sleep 1; done
+# Flathub : sans Internet le Store le dit et propose le bouton ; avec Internet, il se prépare tout seul
+F=(); for f in {/usr/share,/etc}/flatpak/remotes.d/flathub.flatpakrepo; do [[ -f $f ]] && { mv $f $f.cache; F+=($f); }; done; echo "   fiche Flathub livrée par Arch : ${F[*]:-non}"
+FH() { U "osmium-store mes" | jq -r .pret; }
+cp /etc/hosts /tmp/hosts; echo "127.0.0.1 dl.flathub.org" >> /etc/hosts
+ok "un compte neuf n'a pas Flathub" '[[ "$(FH)" == false ]]'
+Q "store page mes" >/dev/null; sleep 10; photo 0-flathub-sans-internet; ok "sans Internet : rien de cassé, l'erreur est claire" '[[ "$(FH)" == false && "$(U "osmium-store taches")" == *"connexion à Internet"* ]]'
+Q "store fermer" >/dev/null; sleep 2; cat /tmp/hosts > /etc/hosts
+Q "store page mes" >/dev/null; ok "avec Internet : le Store prépare Flathub tout seul" 'attendre 60 "[[ \"\$(FH)\" == true ]]"'; sleep 4; photo 0-flathub-pret
+Q "store fermer" >/dev/null; for f in "${F[@]}"; do mv $f.cache $f; done
 # Une fenêtre déjà ouverte derrière une autre revient devant (vu sur un vrai PC : « Version Linux » semblait ne rien faire)
 actif() { U "hyprctl activewindow -j" | jq -r .title; }
 Q "store ouvrir" >/dev/null; sleep 4; Q "parametres ouvrir" >/dev/null; sleep 4; echo "   devant : $(actif)"
@@ -44,15 +53,18 @@ ok "même derrière une fenêtre agrandie" '[[ "$(actif)" == "Osmium Store" ]]';
 U "hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'" >/dev/null; sleep 2; Q "store page categories" >/dev/null; sleep 3
 ok "même depuis un autre bureau" '[[ "$(actif)" == "Osmium Store" && "$(U "hyprctl activeworkspace -j" | jq .id)" == 2 ]]'
 Q "store fermer" >/dev/null; Q "parametres fermer" >/dev/null; U "hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })'" >/dev/null; sleep 2
-# Flathub : sans Internet le Store le dit et propose le bouton ; avec Internet, il se prépare tout seul
-F=(); for f in {/usr/share,/etc}/flatpak/remotes.d/flathub.flatpakrepo; do [[ -f $f ]] && { mv $f $f.cache; F+=($f); }; done; echo "   fiche Flathub livrée par Arch : ${F[*]:-non}"
-FH() { U "osmium-store mes" | jq -r .pret; }
-cp /etc/hosts /tmp/hosts; echo "127.0.0.1 dl.flathub.org" >> /etc/hosts
-ok "un compte neuf n'a pas Flathub" '[[ "$(FH)" == false ]]'
-Q "store page mes" >/dev/null; sleep 10; photo 0-flathub-sans-internet; ok "sans Internet : rien de cassé, l'erreur est claire" '[[ "$(FH)" == false && "$(U "osmium-store taches")" == *"connexion à Internet"* ]]'
-Q "store fermer" >/dev/null; sleep 2; cat /tmp/hosts > /etc/hosts
-Q "store page mes" >/dev/null; ok "avec Internet : le Store prépare Flathub tout seul" 'attendre 60 "[[ \"\$(FH)\" == true ]]"'; sleep 4; photo 0-flathub-pret
-Q "store fermer" >/dev/null; for f in "${F[@]}"; do mv $f.cache $f; done
+# Dock par-dessus un jeu en plein écran : il vient au bord bas, et repart (vu sur un vrai PC : il restait affiché)
+pacman -S --noconfirm --needed gcc wayland wlr-protocols foot >/dev/null 2>&1
+(cd /tmp; X=$(find /usr/share/wlr-protocols -name 'wlr-virtual-pointer-unstable-v1.xml'); wayland-scanner client-header "$X" vp.h; wayland-scanner private-code "$X" vp.c; gcc -o souris -I/tmp /depot/essais/adaptateur/souris.c vp.c -lwayland-client) || echo "   souris virtuelle : non construite"
+mkfifo /tmp/souris.fifo; chown lea: /tmp/souris.fifo; U "/tmp/souris 1600 900 < /tmp/souris.fifo" >/tmp/souris.txt 2>&1 & exec 7>/tmp/souris.fifo
+S() { echo "$1 $2" >&7; }; dock() { Q "barre etat"; }
+U "foot -T Jeu" >/dev/null 2>&1 & FOOT=$!; sleep 4; U "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"fullscreen\" })'" >/dev/null; S 800 400; sleep 3; echo "   devant : $(actif) · dock $(dock) · $(cat /tmp/souris.txt)"
+ok "en plein écran, le dock se cache" '[[ "$(dock)" == cachee ]]'
+S 100 897; S 100 899; sleep 2; ok "la souris au bord bas le fait revenir, et il reste tant qu'elle y est" '[[ "$(dock)" == visible ]]'; photo 9-dock-revenu
+S 100 400; sleep 3; ok "la souris repartie à côté du dock, il se recache" '[[ "$(dock)" == cachee ]]'; photo 9-dock-reparti
+S 800 899; sleep 1; S 800 850; sleep 3; ok "il reste quand la souris est dessus" '[[ "$(dock)" == visible ]]'
+S 800 400; sleep 3; ok "et repart quand elle le quitte" '[[ "$(dock)" == cachee ]]'
+exec 7>&-; pkill -u lea foot; sleep 2
 # Pas de systemd ici : le gardien est lancé à la main, comme le ferait son service
 U "osmium-gardien demon" > /tmp/gardien.log 2>&1 & sleep 4
 TEL=$(U "xdg-user-dir DOWNLOAD"); echo "   téléchargements : $TEL"
