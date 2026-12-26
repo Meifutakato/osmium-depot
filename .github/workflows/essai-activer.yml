@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        essai: [apparmor/vue]
+        essai: [apparmor/vue, apparmor/essai, parametres-vue/essai, maj/essai]
     steps:
       - uses: actions/checkout@v5
         with:
