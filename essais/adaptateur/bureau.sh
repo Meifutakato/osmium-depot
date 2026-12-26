@@ -61,7 +61,7 @@ Q "store fermer" >/dev/null; Q "parametres fermer" >/dev/null; U "hyprctl dispat
 # Dock par-dessus un jeu en plein écran : il vient au bord bas, et repart (vu sur un vrai PC : il restait affiché)
 pacman -S --noconfirm --needed gcc wayland wlr-protocols foot >/dev/null 2>&1
 (cd /tmp; X=$(find /usr/share/wlr-protocols -name 'wlr-virtual-pointer-unstable-v1.xml'); wayland-scanner client-header "$X" vp.h; wayland-scanner private-code "$X" vp.c; gcc -o souris -I/tmp /depot/essais/adaptateur/souris.c vp.c -lwayland-client) || echo "   souris virtuelle : non construite"
-mkfifo /tmp/souris.fifo; chown lea: /tmp/souris.fifo; U "/tmp/souris 1600 900 < /tmp/souris.fifo" >/tmp/souris.txt 2>&1 & exec 7>/tmp/souris.fifo
+trap "" PIPE; mkfifo $RUN/souris.fifo; chown lea: $RUN/souris.fifo; U "/tmp/souris 1600 900 < $RUN/souris.fifo" >/tmp/souris.txt 2>&1 & exec 7>$RUN/souris.fifo
 S() { echo "$1 $2" >&7; }; dock() { Q "barre etat"; }
 U "foot -T Jeu" >/dev/null 2>&1 & FOOT=$!; sleep 4; U "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"fullscreen\" })'" >/dev/null; S 800 400; sleep 3; echo "   devant : $(actif) · dock $(dock) · $(cat /tmp/souris.txt)"
 ok "en plein écran, le dock se cache" '[[ "$(dock)" == cachee ]]'
