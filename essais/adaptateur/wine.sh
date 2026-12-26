@@ -29,11 +29,19 @@ PT=https://the.earth.li/~sgtatham/putty/latest/w64
 curl -fsSL -o putty.exe $PT/putty.exe; curl -fsSL -o puttysetup.msi "$PT/$(curl -fsSL $PT/ | grep -oE 'putty-64bit-[0-9.]+-installer\.msi' | head -1)"
 curl -fsSL -o npp.exe "$(lien notepad-plus-plus/notepad-plus-plus 'Installer\.x64\.exe$')"; curl -fsSL -o sharex.zip "$(lien ShareX/ShareX 'portable-x64\.zip$')"
 curl -fsSL -o keepassxc.zip "$(lien keepassxreboot/keepassxc '[Ww]in.*\.zip$')"; curl -fsSL -o gif.zip "$(lien NickeManarin/ScreenToGif '[Ll]ight.*x64\.zip$')"; chmod 644 *; ls -la | awk 'NR>3{print "     "$5,$9}'
+fenetres_wine() { grep -qx "Wine" /tmp/titres-$1.txt; }; suivre_titres() { (while [[ ! -e /tmp/arret-$1 ]]; do X search --onlyvisible --name '.' getwindowname %@; sleep 0.2; done) > /tmp/titres-$1.txt 2>/dev/null & }
+suivre_titres pose
 installe "PuTTY, un simple .exe" putty.exe win-putty-suite ""; ok "Wine est arrivé tout seul" 'pacman -Q wine wine-mono wine-gecko winetricks'
 echo "     taille : modèle $(du -sh /home/lea/Windows/modele | cut -f1), pièce $(du -sh /home/lea/Windows/applis/win-putty-suite | cut -f1)"
 ouvre win-putty-suite 'PuTTY Configuration' garder
 installe "Notepad++, un installateur" npp.exe win-notepad 'Notepad\+\+$'
 ouvre win-notepad 'Notepad\+\+'
+touch /tmp/arret-pose; ok "aucune fenêtre de Wine pendant les préparations" '! fenetres_wine pose'
+# Comme après une mise à jour de Wine : le « C: » est refait avant l'ouverture, sans fenêtre
+TS=/home/lea/Windows/applis/win-notepad/prefixe/.update-timestamp; BON=$(cat $TS); echo 1 > $TS; sleep 1; suivre_titres maj; ouvre win-notepad 'Notepad\+\+'; touch /tmp/arret-maj
+ok "Wine mis à jour : le programme s'ouvre, sans fenêtre de Wine" '! fenetres_wine maj && [[ "$(cat $TS)" == "$BON" ]]'
+for i in $(sed -n 's/^Icon=//p' /home/lea/.local/share/applications/adapte-win-*.desktop); do identify "$i" 2>&1 | head -1 | cut -c1-160; done
+ok "chaque programme a son icône" '! grep -L "^Icon=/" /home/lea/.local/share/applications/adapte-win-*.desktop | grep -q .'
 installe "PuTTY, un .msi" puttysetup.msi win-puttysetup ""
 installe "KeePassXC, un .zip" keepassxc.zip win-keepassxc "" && ouvre win-keepassxc KeePassXC
 installe "ShareX, .NET, un .zip" sharex.zip win-sharex ""; ouvre win-sharex ShareX

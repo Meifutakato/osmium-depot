@@ -98,7 +98,7 @@ v0=$(U "osmium-store mes --frais" | jq -r ".adaptees[0].version"); ok "le Store 
 U "timeout 500 osmium-store _travail mettre-a-jour tout" >/tmp/nuit.txt 2>&1; tail -2 /tmp/nuit.txt
 ok "la mise à jour de la nuit l'a faite" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|(.maj|tostring)+\" \"+.avant")" == "false $v0" ]]'; echo "   $(U "osmium-store mes" | jq -c ".adaptees[0]|{version,avant,maj}")"
 Q "store fermer" >/dev/null; Q "adaptateur ouvrir" >/dev/null
-ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
+ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; ok "le dock montre Obsidian avec sa propre icône" 'Q "barre applis" | grep -qE "^adapte-obsidian file://"'; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
 if ! grep -qi obsidian /tmp/c.txt; then
   cp -r /var/lib/osmium-adaptateur/$(id -u lea)/obsidian/app /tmp/obs; chmod -R a+rX /tmp/obs; pacman -S --noconfirm --needed obsidian xorg-xwayland >/dev/null 2>&1
   voir() {  # nom, commande : une fenêtre en combien de temps ?
@@ -118,10 +118,14 @@ printf '#!/bin/sh\nexec sudo -n "$@"\n' > /usr/local/bin/pkexec; chmod +x /usr/l
 mkdir -p $H/Programmes; curl -fsSL -o $H/Programmes/putty.exe https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe; chown -R lea: $H/Programmes
 ok "double-clic sur un .exe : jamais Wine sans bulle" '[[ "$(U "xdg-mime query default $(U "xdg-mime query filetype $H/Programmes/putty.exe")")" == osmium-programme-windows.desktop ]]'
 U "osmium-adaptateur demander $H/Programmes/putty.exe"; attendre 30 '[[ "$(E .phase)" == choix ]]'; sleep 2; photo 6-windows "$ILOT"; ok "l'îlot propose de l'installer" '[[ "$(E .avis)" == wine ]]'
+(while [[ ! -e /tmp/fini ]]; do U "hyprctl clients" | grep -E "class:|title:"; sleep 0.4; done) > /tmp/fenetres.txt 2>/dev/null &
 Q "adaptateur adapter" >/dev/null; sleep 20; photo 6-windows-travail "$ILOT"; attendre 900 '[[ "$(E .phase)" == fini || "$(E .phase)" == echec ]]'; echo "   $(E -c)"; ok "installé" '[[ "$(E .phase)" == fini ]]'
+touch /tmp/fini; sort -u /tmp/fenetres.txt | sed 's/^/     vu :/' | head; ok "aucune fenêtre de Wine pendant la préparation" '! grep -qiE "wine|\.exe" /tmp/fenetres.txt'
 ok "Wine posé : le double-clic n'a pas changé" '[[ "$(U "xdg-mime query default application/vnd.microsoft.portable-executable")" == osmium-programme-windows.desktop ]]'
 sed -i 's/1600x900@60/1600x2000@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 4; Q "store page mes" >/dev/null; sleep 10; photo 6-windows-store; Q "store fermer" >/dev/null; sed -i 's/1600x2000@60/1600x900@60/' $H/.config/hypr/perso.lua; U "hyprctl reload" >/dev/null; sleep 3
-Q "adaptateur ouvrir" >/dev/null; ok "PuTTY s'ouvre sur le bureau" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi \"title:.*putty\" /tmp/c.txt"'; sleep 4; photo 6-windows-ouvert
+Q "adaptateur ouvrir" >/dev/null; ok "PuTTY s'ouvre sur le bureau" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi \"title:.*putty\" /tmp/c.txt"'; sleep 4; photo 6-windows-ouvert; photo 6-windows-dock "400,780 800x120"
+grep -iE "class:|title:" /tmp/c.txt | sort -u | sed 's/^/    /'; Q "barre applis" | grep -iE "putty|exe" | sed 's/^/     dock : /'; ls -la $H/.local/share/osmium-adaptateur/win-putty-suite/ | tail -n +4; grep -E "^(Icon|StartupWMClass)" $H/.local/share/applications/adapte-win-putty-suite.desktop
+ok "le dock montre PuTTY avec sa propre icône" 'Q "barre applis" | grep -qE "^adapte-win-putty-suite file://.*win-putty-suite/icone\.(ico|png)$"'
 ok "le désinstaller la reconnaît" '[[ "$(U "osmium-store desinstaller-infos adapte-win-putty-suite" | jq -r .genre)" == adaptee ]]'
 # Composants : un clic, plus jamais une commande à taper
 K() { U "osmium-maj composants" | jq -r ".[]|select(.nom==\"$1\")|.present"; }
