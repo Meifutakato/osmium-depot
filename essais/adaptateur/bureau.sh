@@ -98,7 +98,7 @@ v0=$(U "osmium-store mes --frais" | jq -r ".adaptees[0].version"); ok "le Store 
 U "timeout 500 osmium-store _travail mettre-a-jour tout" >/tmp/nuit.txt 2>&1; tail -2 /tmp/nuit.txt
 ok "la mise à jour de la nuit l'a faite" '[[ "$(U "osmium-store mes" | jq -r ".adaptees[0]|(.maj|tostring)+\" \"+.avant")" == "false $v0" ]]'; echo "   $(U "osmium-store mes" | jq -c ".adaptees[0]|{version,avant,maj}")"
 Q "store fermer" >/dev/null; Q "adaptateur ouvrir" >/dev/null
-ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
+ok "« Ouvrir » ouvre Obsidian sur le bureau OsmiumOS" 'attendre 60 "U \"hyprctl clients\" > /tmp/c.txt; grep -qi obsidian /tmp/c.txt"'; sleep 15; photo 5-ouverte; ok "le dock montre Obsidian avec sa propre icône" 'Q "barre applis" | grep -qE "^adapte-obsidian file://"'; grep -iE 'class:|title:|xwayland' /tmp/c.txt | head -4
 if ! grep -qi obsidian /tmp/c.txt; then
   cp -r /var/lib/osmium-adaptateur/$(id -u lea)/obsidian/app /tmp/obs; chmod -R a+rX /tmp/obs; pacman -S --noconfirm --needed obsidian xorg-xwayland >/dev/null 2>&1
   voir() {  # nom, commande : une fenêtre en combien de temps ?
