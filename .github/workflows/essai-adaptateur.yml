@@ -1,8 +1,8 @@
-# Branche « fenetre-devant » : paquet fabriqué sans être signé ni publié, essayé sur de vraies applis
+# Branche « petits-defauts » : paquet fabriqué sans être signé ni publié, essayé sur de vraies applis
 name: Essai Adaptateur
 on:
   push:
-    branches: [fenetre-devant]
+    branches: [petits-defauts]
 permissions:
   contents: read
 concurrency:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: fenetre-devant
+          ref: petits-defauts
           path: osmiumos
           fetch-depth: 0
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
@@ -45,4 +45,19 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo modprobe vkms || { sudo apt-get update -q && sudo apt-get install -yq "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe vkms; }
           docker run --rm --privileged --shm-size=1g -v /dev:/dev -v "$PWD:/depot:ro" -v "$PWD/paquet:/paquets:ro" -e GH_TOKEN archlinux:latest bash /depot/essais/adaptateur/bureau.sh
+        env: {GH_TOKEN: "${{ github.token }}"}
+  wine:
+    needs: essai
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: {name: adaptateur, path: paquet}
+      - run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" -v "$PWD/paquet:/paquets:ro" -e GH_TOKEN archlinux:latest bash -c '
+            pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1
+            pacman -Syu --noconfirm --needed sudo jq xorg-server-xvfb openbox xdotool imagemagick polkit >/dev/null 2>&1
+            pacman -U --noconfirm /paquets/osmium-{adaptateur,cloison}-*.pkg.tar.zst >/dev/null && bash /depot/essais/adaptateur/wine.sh'
         env: {GH_TOKEN: "${{ github.token }}"}
