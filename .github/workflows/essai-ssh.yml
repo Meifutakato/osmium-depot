@@ -1,0 +1,23 @@
+name: Essai SSH
+on:
+  push:
+    branches: [ssh-parefeu]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [osmiumos/essai, parametres-vue/essai, parefeu/essai]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: ssh-parefeu
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 -e ESSAI_BRANCHE_DEPOT=ssh-parefeu archlinux:latest bash /depot/essais/${{ matrix.essai }}.sh
