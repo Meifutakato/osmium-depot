@@ -1,11 +1,11 @@
 # La clé publique qui vérifie les paquets d'OsmiumOS
 pkgname=osmiumos-keyring
 pkgver=${OSMIUM_PKGVER:-0}
-pkgrel=1
+pkgrel=2
 pkgdesc="Clé publique de signature des paquets d'OsmiumOS"
 arch=('any')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('LicenseRef-OsmiumOS')
+license=('GPL-3.0-only')
 depends=('pacman')
 install=osmiumos-keyring.install
 _empreinte=AE312E54108CB19ED50129D927D864FC5AEE4A01

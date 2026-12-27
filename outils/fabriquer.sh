@@ -33,7 +33,9 @@ for recette in "$PAQUETS"/*/PKGBUILD; do
   fichier="$nom-$version-$(sed -n 's/^pkgrel=//p' "$recette")-x86_64.pkg.tar.zst"
   if [[ -n "${DEJA:-}" ]] && grep -qxF "$fichier" "$DEJA"; then echo "= $nom $version (déjà publié)"; continue; fi
   mkdir -p "$TRAVAIL/$nom"
-  cp "$ICI/LICENCE" "$TRAVAIL/$nom/"
+  # LICENCE du paquet : GPL-3.0, sauf les outils d'Osmium Defender ; LICENCE-DEFENDER sert aux paquets mixtes
+  cp "$ICI/LICENCE" "$ICI/LICENCE-DEFENDER" "$TRAVAIL/$nom/"
+  if grep -q "^license=('LicenseRef-OsmiumOS'" "$recette"; then cp "$ICI/LICENCE-DEFENDER" "$TRAVAIL/$nom/LICENCE"; fi
   cp "$(dirname "$recette")"/* "$TRAVAIL/$nom/"     # PKGBUILD, et .install s'il y en a un
   if [[ -f "$(dirname "$recette")/dossiers" ]]; then G archive --prefix=code/ HEAD "${dossiers[@]}" | tar -x -C "$TRAVAIL/$nom"
   else G archive --prefix=code/ "HEAD:$nom" | tar -x -C "$TRAVAIL/$nom"; fi

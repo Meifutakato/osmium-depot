@@ -31,7 +31,10 @@ sont gardés ; `sudo osmiumos desactiver` les remet. **Encore à l'essai : pas s
 
 ## Licence
 
-Gratuit à utiliser, lecture permise ; ni revente, ni redistribution sans accord ([LICENCE](LICENCE)).
+- **OsmiumOS et ses outils** : logiciel libre, [GPL-3.0](LICENCE).
+- **Osmium Defender** (`osmium-defender`, `osmium-gardien`, `osmium-cloison`, `osmium-rempart`, `osmium-usb`, `osmium-agents`) :
+  gratuit à utiliser, mais protégé, ni revente ni redistribution sans accord ([LICENCE-DEFENDER](LICENCE-DEFENDER)).
+- Les éléments d'autres auteurs gardent leur licence, jointe à leur paquet.
 
 ## Mise en route (fabrication)
 

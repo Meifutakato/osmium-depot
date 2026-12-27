@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Osmium IA : plusieurs IA qui réfléchissent ou travaillent ensemble"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
-license=('LicenseRef-OsmiumOS')
+license=('GPL-3.0-only')
 depends=('gcc-libs' 'glibc')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé

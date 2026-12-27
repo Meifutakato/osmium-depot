@@ -5,8 +5,13 @@ pkgrel=1
 pkgdesc="Osmium Store : applis de Flathub et projets GitHub, installés sans mot de passe"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
+<<<<<<< HEAD
 license=('LicenseRef-OsmiumOS' 'OFL-1.1')
 depends=('gcc-libs' 'glibc' 'flatpak' 'curl' 'util-linux' 'coreutils' 'bubblewrap' 'squashfs-tools' 'inter-font' 'osmium-adaptateur')
+=======
+license=('GPL-3.0-only' 'OFL-1.1')
+depends=('gcc-libs' 'glibc' 'flatpak' 'curl' 'util-linux' 'coreutils' 'bubblewrap' 'squashfs-tools' 'inter-font')
+>>>>>>> origin/licence-gpl
 optdepends=('quickshell: fenêtre du Store' 'osmium-defender: analyse des projets GitHub (obligatoire pour les installer)')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
