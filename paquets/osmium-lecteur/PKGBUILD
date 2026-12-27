@@ -1,0 +1,21 @@
+# Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
+pkgname=osmium-lecteur
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Osmium Lecteur : vidéos, clips de jeu et musique"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('LicenseRef-OsmiumOS')
+depends=('quickshell' 'qt6-declarative' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'qt6-svg' 'coreutils' 'xdg-user-dirs')
+optdepends=('osmium-fichiers: choisir un fichier avec Osmium Fichiers')
+options=('!debug' '!strip')
+
+package() {
+    cd "$startdir/code/osmium-lecteur"
+    install -Dm755 -t "$pkgdir/usr/bin" osmium-lecteur
+    install -Dm644 -t "$pkgdir/usr/share/osmium-lecteur" qml/*.qml
+    install -Dm644 -t "$pkgdir/usr/share/osmium-lecteur/icones" qml/icones/*.svg
+    # Même identifiant qu'installé sur le PC : l'icône épinglée et le lecteur par défaut ne changent pas
+    install -Dm644 osmium-lecteur.desktop "$pkgdir/usr/share/applications/osmiumos-lecteur.desktop"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+}
