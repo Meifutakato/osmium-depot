@@ -1,0 +1,31 @@
+# Branche d'essai, jamais fusionnée : une appli mise à jour seule, sans rien signer ni publier
+name: Essai Store applis
+on:
+  push:
+    branches: [essai-store-applis]
+permissions:
+  contents: read
+concurrency:
+  group: essai-store-applis
+  cancel-in-progress: true
+jobs:
+  store:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: depot }
+      - uses: actions/checkout@v5
+        with: { path: avant, ref: main }
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: store-applis
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --security-opt seccomp=unconfined -v "$PWD:/w" -v "$PWD/sortie:/tmp/sortie" archlinux:latest bash /w/depot/essais/store-applis.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: captures, path: sortie, retention-days: 3 }
