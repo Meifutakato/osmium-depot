@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        essai: [lecteur]
+        essai: [lecteur, essai]
     steps:
       - uses: actions/checkout@v5
         with:
