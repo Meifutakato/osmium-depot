@@ -1,6 +1,8 @@
 # Fabrique, signe, essaie et publie les paquets d'OsmiumOS.
-#   nouveautés → canal « essai » (release « essai ») → essai dans un vrai Arch démarré → 3 jours sans souci
+#   nouveautés → canal « essai » (release « essai ») → essais dans un vrai Arch démarré, dont un PC virtuel avec écran → 3 jours sans souci
 #   → canal « stable » (release « paquets », celui de tout le monde par défaut)
+# Un problème signalé (onglet Issues) avec l'étiquette « bloquant », que seul le propriétaire peut poser : rien n'arrive
+# dans « stable » tant qu'il est ouvert.
 # Chaque nuit, seuls les outils modifiés depuis la dernière fois sont fabriqués.
 # À la main : onglet Actions › « Paquets » › Run workflow (« stable » : attendre, promouvoir tout de suite, pause…).
 #
@@ -138,14 +140,18 @@ jobs:
     # Chaque nuit, même sans nouveauté : c'est ce qui fait avancer la date d'Arch du canal stable
     if: always() && github.ref == 'refs/heads/main' && (needs.publier.result == 'success' || ((inputs.reessayer || github.event_name == 'schedule') && needs.publier.result == 'skipped'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        cas: [neuf, mise-a-jour]
+        cas: [neuf, mise-a-jour, ecran]
     steps:
       - uses: actions/checkout@v5
       - run: docker run --rm --privileged -v "$PWD:/depot:ro" -e ARCH_DATE="${{ needs.arch.outputs.date }}" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
+        if: matrix.cas != 'ecran'
+      # Vrai noyau, menu de démarrage, écran de connexion et bureau
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD:/depot:ro" -e ARCH_DATE="${{ needs.arch.outputs.date }}" archlinux:latest bash /depot/essais/ecran.sh
+        if: matrix.cas == 'ecran'
 
   promouvoir:
     needs: [publier, essayer, arch]
@@ -155,6 +161,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      issues: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -172,8 +179,11 @@ jobs:
           S=essai/suivi.txt; touch $S; cp $S avant-suivi.txt
           case "$ESSAI" in success) bash outils/canaux.sh noter $S ok essai "" "$ARCH_DATE" ;; failure) bash outils/canaux.sh noter $S echec essai "" "$ARCH_DATE" ;; esac
           case "$CHOIX" in pause|reprendre) bash outils/canaux.sh "$CHOIX" $S; CHOIX=auto ;; esac
-          bash outils/canaux.sh choisir $S "$CHOIX" > lot.txt
           cmp -s $S avant-suivi.txt || gh release upload essai $S --clobber
+          # Un problème bloquant ouvert (ou une liste illisible) : l'essai est noté, mais rien n'avance dans stable
+          SIGNALES=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=bloquant&state=open&per_page=100" --jq '[.[].number|tostring]|join(" ")') || { echo "Problèmes signalés illisibles : rien n'est promu."; exit 1; }
+          if [ -n "$SIGNALES" ] && [ "$CHOIX" = auto ]; then echo "Problème bloquant ouvert (n° $SIGNALES) : stable ne change pas."; exit 0; fi
+          bash outils/canaux.sh choisir $S "$CHOIX" > lot.txt
           gh release view paquets --json assets -q '.assets[].name' | sort > stable.txt
           grep -vxFf stable.txt lot.txt > manque.txt || true
           echo "Lot retenu : $(wc -l < lot.txt) paquets, dont $(wc -l < manque.txt) nouveau(x) pour stable"; cat manque.txt
