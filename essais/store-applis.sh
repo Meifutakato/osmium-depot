@@ -29,6 +29,7 @@ v() { pacman -Q "osmium-$1" | cut -d' ' -f2; }
 Q=/usr/share/osmiumos/quickshell; ok "la fenêtre Mail est dans l'interface" 'pacman -Qqo $Q/Mail.qml | grep -qx osmium-interface'
 useradd -m essai; H=/home/essai; RUN=/run/user/$(id -u essai); mkdir -p $RUN; chown essai: $RUN; chmod 700 $RUN
 publier /tmp/l2
+ok "aucun fichier en double entre les nouveaux paquets" '[[ -z "$(for p in /tmp/l2/*.zst; do bsdtar -tf $p | grep -v "/$\|^\.[A-Z]"; done | sort | uniq -d)" ]]'
 # Le nouveau service, posé d'avance pour essayer son refus
 bsdtar -xf /tmp/l2/osmium-maj-*.zst -C /tmp usr/bin/osmium-maj; install -m755 /tmp/usr/bin/osmium-maj /usr/local/bin/osmium-maj
 OSMIUM_MAJ_SANS_AUR=1 OSMIUM_MAJ_SANS_AVANCE=1 OSMIUM_MAJ_SANS_ENTRETIEN=1 OSMIUM_MAJ_SANS_NOTIF=1 OSMIUM_MAJ_SANS_SNAPSHOT=1 OSMIUM_MAJ_ESSAI=1 OSMIUM_MAJ_PREMIERE=99999 /usr/local/bin/osmium-maj servir essai >/tmp/service.log 2>&1 &
@@ -70,6 +71,7 @@ ipc store page mes; sleep 8; grim -t jpeg -q 80 /tmp/sortie/store-mes.jpg; ipc s
 ipc fichiers ouvrir "$HOME"; sleep 5; swaymsg -t get_tree | jq -r '..|.name? // empty' | sort -u > /tmp/sortie/fichiers.txt; grim -t jpeg -q 80 /tmp/sortie/fichiers.jpg
 S
 su essai -c "dbus-run-session -- bash /tmp/s.sh"
+[[ -s /tmp/qs.log ]] || { ls -la /run/user; tail -5 /tmp/sway.log; }
 for f in mail agenda atelier store fichiers; do echo "   $f : $(grep -vE '^(root|__i3|HEADLESS|1$|__)' /tmp/sortie/$f.txt | paste -sd,)"; done
 ok "les cinq fenêtres s'ouvrent" 'grep -qi mail /tmp/sortie/mail.txt && grep -qi agenda /tmp/sortie/agenda.txt && grep -qi atelier /tmp/sortie/atelier.txt && grep -qi store /tmp/sortie/store.txt && grep -qi fichiers /tmp/sortie/fichiers.txt'
 sed 's/\x1b\[[0-9;]*m//g' /tmp/qs.log | grep -iE 'not a type|no such file|ReferenceError|failed to load|SyntaxError' | sort | uniq -c | sort -rn | head -12

@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
-      - run: docker run --rm --security-opt seccomp=unconfined -v "$PWD:/w" -v "$PWD/sortie:/tmp/sortie" archlinux:latest bash /w/depot/essais/store-applis.sh
+      - run: docker run --rm --security-opt seccomp=unconfined --cap-add SYS_NICE -v "$PWD:/w" -v "$PWD/sortie:/tmp/sortie" archlinux:latest bash /w/depot/essais/store-applis.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: captures, path: sortie, retention-days: 3 }
