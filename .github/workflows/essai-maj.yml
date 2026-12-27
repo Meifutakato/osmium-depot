@@ -1,0 +1,40 @@
+# Branche « arch-essayee » : tout le chantier des mises à jour réuni (dépôt privé, même branche), essayé sans rien signer ni publier
+name: Essai Mises à jour
+on:
+  push:
+    branches: [arch-essayee]
+permissions:
+  contents: read
+concurrency:
+  group: essai-maj
+  cancel-in-progress: true
+jobs:
+  pc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [maj/essai.sh, canaux/essai.sh, arch/essai.sh, retour/essai.sh, retour/vue.sh]
+        cas: [boot]
+        include:
+          - {essai: retour/essai.sh, cas: efi}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: arch-essayee
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e CAS=${{ matrix.cas }} archlinux:latest bash /depot/essais/${{ matrix.essai }}
+  lot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [neuf, mise-a-jour]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm --privileged -v "$PWD:/depot:ro" -e ARCH_DATE="$(date -u -d yesterday +%Y/%m/%d)" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}

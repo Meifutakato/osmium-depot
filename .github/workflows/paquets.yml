@@ -115,10 +115,28 @@ jobs:
       - name: Publication dans « essai »
         run: bash outils/publier.sh essai publie avant.txt
 
+  # La date d'Arch à essayer : l'archive la plus récente déjà complète. Le canal stable suivra exactement celle-là.
+  arch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      date: ${{ steps.date.outputs.date }}
+    steps:
+      - id: date
+        run: |
+          la() { curl -fsSL --retry 3 --max-time 30 -r 0-0 -o /dev/null "https://archive.archlinux.org/repos/$1/$2/os/x86_64/$2.db"; }
+          for n in 0 1 2; do
+            d=$(date -u -d "$n days ago" +%Y/%m/%d)
+            if la "$d" core && la "$d" extra && la "$d" multilib; then echo "Arch du $d"; echo "date=$d" >> "$GITHUB_OUTPUT"; exit 0; fi
+          done
+          echo "Archives d'Arch injoignables : essai avec Arch en direct, la date de stable ne change pas."
+
   # Le lot complet, installé comme chez quelqu'un : PC neuf, puis PC stable qui se met à jour. Aucun secret ici.
   essayer:
-    needs: publier
-    if: always() && github.ref == 'refs/heads/main' && (needs.publier.result == 'success' || (inputs.reessayer && needs.publier.result == 'skipped'))
+    needs: [publier, arch]
+    # Chaque nuit, même sans nouveauté : c'est ce qui fait avancer la date d'Arch du canal stable
+    if: always() && github.ref == 'refs/heads/main' && (needs.publier.result == 'success' || ((inputs.reessayer || github.event_name == 'schedule') && needs.publier.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -127,10 +145,10 @@ jobs:
         cas: [neuf, mise-a-jour]
     steps:
       - uses: actions/checkout@v5
-      - run: docker run --rm --privileged -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
+      - run: docker run --rm --privileged -v "$PWD:/depot:ro" -e ARCH_DATE="${{ needs.arch.outputs.date }}" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
 
   promouvoir:
-    needs: [publier, essayer]
+    needs: [publier, essayer, arch]
     if: always() && github.ref == 'refs/heads/main' && needs.publier.result != 'failure' && needs.publier.result != 'cancelled'
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
@@ -142,6 +160,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       CHOIX: ${{ inputs.stable || 'auto' }}
       ESSAI: ${{ needs.essayer.result }}
+      ARCH_DATE: ${{ needs.arch.outputs.date }}
     steps:
       - run: pacman -Syu --noconfirm --needed git github-cli >/dev/null
       - uses: actions/checkout@v5
@@ -151,7 +170,7 @@ jobs:
           if ! gh release view essai >/dev/null 2>&1; then echo "Pas encore de canal essai."; exit 0; fi
           mkdir essai; gh release download essai -D essai -p 'osmiumos.db.tar.gz' -p 'suivi.txt'
           S=essai/suivi.txt; touch $S; cp $S avant-suivi.txt
-          case "$ESSAI" in success) bash outils/canaux.sh noter $S ok essai ;; failure) bash outils/canaux.sh noter $S echec essai ;; esac
+          case "$ESSAI" in success) bash outils/canaux.sh noter $S ok essai "" "$ARCH_DATE" ;; failure) bash outils/canaux.sh noter $S echec essai "" "$ARCH_DATE" ;; esac
           case "$CHOIX" in pause|reprendre) bash outils/canaux.sh "$CHOIX" $S; CHOIX=auto ;; esac
           bash outils/canaux.sh choisir $S "$CHOIX" > lot.txt
           cmp -s $S avant-suivi.txt || gh release upload essai $S --clobber
@@ -159,6 +178,9 @@ jobs:
           grep -vxFf stable.txt lot.txt > manque.txt || true
           echo "Lot retenu : $(wc -l < lot.txt) paquets, dont $(wc -l < manque.txt) nouveau(x) pour stable"; cat manque.txt
           if [ -s manque.txt ]; then echo "promotion=oui" >> "$GITHUB_OUTPUT"; fi
+          # La date d'Arch essayée avec ce lot ; elle n'avance que vers l'avant
+          A=$(bash outils/canaux.sh arch $S "$CHOIX"); avant=$(gh release download paquets -p arch.txt -O - 2>/dev/null || true)
+          if [ -n "$A" ] && [[ "$A" > "$avant" ]]; then echo "Arch pour stable : ${avant:-en direct} → $A"; echo "arch=$A" >> "$GITHUB_OUTPUT"; fi
       - name: Paquets
         if: steps.choix.outputs.promotion == 'oui'
         run: |
@@ -184,3 +206,18 @@ jobs:
           bash outils/publier.sh paquets publie avant.txt
           bash outils/canaux.sh ranger essai/suivi.txt $(cat lot.txt)
           gh release upload essai essai/suivi.txt --clobber
+      - name: Date d'Arch, signée
+        if: steps.choix.outputs.arch != ''
+        env:
+          CLE_PRIVEE: ${{ secrets.DEPOT_CLE_PRIVEE }}
+          EMPREINTE: ${{ vars.DEPOT_EMPREINTE }}
+          ARCH: ${{ steps.choix.outputs.arch }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s\n' "$CLE_PRIVEE" | gpg --batch -q --import
+          echo "$ARCH" > arch.txt; rm -f arch.txt.sig
+          gpg --batch -q --local-user "$EMPREINTE" --detach-sign --no-armor arch.txt
+          gpgconf --kill all; rm -rf "$GNUPGHOME"
+      - name: Publication de la date
+        if: steps.choix.outputs.arch != ''
+        run: gh release upload paquets arch.txt arch.txt.sig --clobber
