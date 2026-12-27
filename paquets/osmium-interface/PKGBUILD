@@ -9,6 +9,8 @@ license=('LicenseRef-OsmiumOS')
 depends=('quickshell' 'qt6-declarative' 'qt6-svg' 'qt6-imageformats' 'osmium-veille' 'osmium-apparmor' 'swaybg' 'libnotify' 'wl-clipboard' 'grim' 'slurp' 'brightnessctl' 'playerctl' 'python' 'inter-font' 'ttf-jetbrains-mono-nerd' 'papirus-icon-theme' 'hicolor-icon-theme')
 optdepends=('hyprland: le bureau' 'sddm: écran de connexion' 'osmium-ilot: réseau, Bluetooth et captures' 'osmium-fichiers: fenêtre Fichiers' 'osmium-maj: fenêtre Mises à jour' 'osmium-store: fenêtre Store' 'osmium-defender: fenêtre Defender')
 options=('!debug' '!strip')
+# Plus ancienne version acceptée des applis qui ont leur propre fenêtre (outils/applis_minimum.txt du code)
+read -ra conflicts <<< "${OSMIUM_APPLIS_MIN:-}"
 
 package() {
     cd "$startdir/code"
