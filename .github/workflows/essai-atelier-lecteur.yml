@@ -1,0 +1,35 @@
+# Branche d'essai, jamais fusionnée : le lot avec les nouveaux paquets, sans rien signer ni publier
+name: Essai Atelier Lecteur
+on:
+  push:
+    branches: [essai-atelier-lecteur]
+permissions:
+  contents: read
+concurrency:
+  group: essai-atelier-lecteur-lot
+  cancel-in-progress: true
+jobs:
+  paquets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: depot }
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: main
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p seul && cp -r depot/paquets/{osmium-lecteur,osmium-profil,osmium-interface,osmiumos} seul/
+          docker run --rm -v "$PWD:/w" -e PAQUETS=/w/seul archlinux:latest bash -c '
+            set -e; pacman -Syu --noconfirm --needed base-devel rust git jq >/dev/null 2>&1
+            bash /w/depot/outils/fabriquer.sh /w/osmiumos /tmp/s
+            pacman -Udd --noconfirm /tmp/s/*.zst >/dev/null 2>&1; echo "✓ installés ensemble, sans fichier en double"
+            [ -f /usr/share/osmiumos/modele/hypr/modules/atelier.lua ]; echo "✓ raccourci de secours livré"
+            grep -q atelierOuvert /usr/share/osmiumos/quickshell/shell.qml; echo "✓ fenêtre Atelier livrée"
+            grep -q changerOrdre /usr/share/osmiumos/quickshell/Fichiers.qml; echo "✓ tri Récents livré"
+            pacman -Qi osmiumos | grep -oE "osmium-(lecteur|profil)" | sort -u'
