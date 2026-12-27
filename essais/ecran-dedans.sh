@@ -6,6 +6,15 @@ ok() { if eval "$2"; then echo "✓ $1"; else echo "✗ $1"; fi; }
 attendre() { local i; for i in $(seq "$1"); do eval "$2" && return 0; sleep 1; done; return 1; }
 session() { local v; v=$(ls $RUN/hypr/*/hyprland.lock 2>/dev/null | tail -1); SIG=$(basename "$(dirname "$v")"); W=$(sed -n 2p "$v" 2>/dev/null); }
 U() { runuser -u lea -- env HOME=$H XDG_RUNTIME_DIR=$RUN DBUS_SESSION_BUS_ADDRESS=unix:path=$RUN/bus WAYLAND_DISPLAY="$W" HYPRLAND_INSTANCE_SIGNATURE="$SIG" "$@"; }
+# Un serveur d'Arch qui ne répond plus n'est pas un défaut du lot : on reprend (ce qui est téléchargé reste). Toute autre erreur compte tout de suite.
+reprendre() {   # journal commande…
+  local j=$1 n c; shift
+  for n in 1 2 3 4 5; do
+    "$@" > "$j" 2>&1; c=$?
+    [[ $c -ne 0 ]] && grep -qE "failed (to retrieve|retrieving)|failed to synchronize" "$j" || return $c
+    echo "   téléchargement coupé, reprise $n"; sleep $((n*20))
+  done; return $c
+}
 cap() { U grim -t jpeg -q 60 "$RUN/p.jpg" && cp "$RUN/p.jpg" "$D/$1.jpg"; }
 bureau() {
   attendre 150 'pgrep -u lea -x quickshell >/dev/null && pgrep -u lea -x Hyprland >/dev/null'; sleep 25; session
@@ -18,13 +27,13 @@ bureau() {
 sleep 5; echo "--- $PH : noyau $(uname -r)"; attendre 90 'curl -sfI --max-time 5 https://archlinux.org >/dev/null'
 case $PH in
 installer)
-  bash $D/installer.sh lea > $D/i.txt 2>&1; c=$?; ok "installation (stable)" '[[ $c -eq 0 ]]'; [[ $c -eq 0 ]] || { tail -25 $D/i.txt; exit 0; }
+  reprendre $D/i.txt bash $D/installer.sh lea; c=$?; ok "installation (stable)" '[[ $c -eq 0 ]]'; [[ $c -eq 0 ]] || { grep -v downloading $D/i.txt | tail -25; exit 0; }
   mkdir -p /etc/sddm.conf.d; printf '[Autologin]\nUser=lea\nSession=osmiumos\n' > /etc/sddm.conf.d/99-essai.conf
   pacman -Q > $D/avant; echo avant > $D/phase ;;
 avant)
   bureau "avant" 1-avant; echo "-- à moi" > $H/.config/hypr/perso.lua; chown lea: $H/.config/hypr/perso.lua; uname -r > $D/noyau
   cp /etc/pacman.d/neuf.liste /etc/pacman.d/mirrorlist; sed -i 's|releases/download/paquets$|releases/download/essai|' /etc/pacman.conf; rm -f /var/lib/pacman/sync/*
-  pacman -Syu --noconfirm > $D/m.txt 2>&1; c=$?; ok "mise à jour vers le lot en essai" '[[ $c -eq 0 ]]'; [[ $c -eq 0 ]] || { tail -25 $D/m.txt; exit 0; }
+  reprendre $D/m.txt pacman -Syu --noconfirm; c=$?; ok "mise à jour vers le lot en essai" '[[ $c -eq 0 ]]'; [[ $c -eq 0 ]] || { grep -v downloading $D/m.txt | tail -25; exit 0; }
   echo "   $(pacman -Q | diff $D/avant - | grep -c '^>') paquets changés, dont : $(pacman -Q | diff $D/avant - | grep -oE '^> (linux|mesa|hyprland|quickshell|systemd|qt6-base) .*' | cut -c3- | paste -sd, )"
   echo apres > $D/phase ;;
 apres)
