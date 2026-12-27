@@ -1,4 +1,4 @@
-# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+# Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
 pkgname=osmium-agenda
 pkgver=${OSMIUM_PKGVER:-0}
 pkgrel=1
@@ -9,21 +9,25 @@ license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'coreutils' 'libnotify')
 optdepends=('quickshell: fenêtre de l’Agenda')
 makedepends=('rust')
+# Plus ancienne interface acceptée (outils/interface_minimum.txt du code)
+conflicts=("osmium-interface<${OSMIUM_INTERFACE_MIN:-0}")
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')
 
 build() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-agenda"
     cargo build --release --offline --locked -q
 }
 
 check() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-agenda"
     cargo test --release --offline --locked -q
 }
 
 package() {
-    install -Dm755 "$startdir/code/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
-    install -Dm644 "$startdir/code/systeme/osmium-agenda.desktop" "$pkgdir/usr/share/applications/osmium-agenda.desktop"
+    # La fenêtre vient avec l'outil : Osmium Store met l'appli à jour sans l'interface
+    bash "$startdir/code/outils/fenetres_applis.sh" poser agenda "$pkgdir"
+    install -Dm755 "$startdir/code/osmium-agenda/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 "$startdir/code/osmium-agenda/systeme/osmium-agenda.desktop" "$pkgdir/usr/share/applications/osmium-agenda.desktop"
     install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }

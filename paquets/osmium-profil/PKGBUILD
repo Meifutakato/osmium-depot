@@ -1,28 +1,32 @@
-# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+# Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
 pkgname=osmium-profil
 pkgver=${OSMIUM_PKGVER:-0}
 pkgrel=1
-pkgdesc="Osmium Atelier : créer son bureau (moteur ; la fenêtre est dans osmium-interface)"
+pkgdesc="Osmium Atelier : créer son bureau (moteur et fenêtre)"
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc')
-optdepends=('osmium-interface: la fenêtre Osmium Atelier' 'swaybg: fond d'"'"'écran' 'brightnessctl: luminosité')
+optdepends=('osmium-interface: le bureau' 'swaybg: fond d'"'"'écran' 'brightnessctl: luminosité')
 makedepends=('rust')
+# Plus ancienne interface acceptée (outils/interface_minimum.txt du code)
+conflicts=("osmium-interface<${OSMIUM_INTERFACE_MIN:-0}")
 options=('!debug' '!lto')
 
 build() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-profil"
     cargo build --release --offline --locked -q
 }
 
 check() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-profil"
     cargo test --release --offline --locked -q
 }
 
 package() {
-    cd "$startdir/code"
+    # La fenêtre vient avec l'outil : Osmium Store met l'appli à jour sans l'interface
+    bash "$startdir/code/outils/fenetres_applis.sh" poser atelier "$pkgdir"
+    cd "$startdir/code/osmium-profil"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
     install -Dm644 systeme/osmium-atelier.desktop "$pkgdir/usr/share/applications/osmium-atelier.desktop"
     install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"

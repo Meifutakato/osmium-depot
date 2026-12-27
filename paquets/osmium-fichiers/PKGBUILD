@@ -1,4 +1,4 @@
-# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+# Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
 pkgname=osmium-fichiers
 pkgver=${OSMIUM_PKGVER:-0}
 pkgrel=1
@@ -9,21 +9,25 @@ license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'libarchive' 'glib2' 'udisks2' 'wl-clipboard' 'xdg-user-dirs' 'xdg-utils' 'ffmpeg' 'bubblewrap' 'poppler')
 optdepends=('quickshell: fenêtre Fichiers' 'osmium-coffre: dossiers protégés')
 makedepends=('rust')
+# Plus ancienne interface acceptée (outils/interface_minimum.txt du code)
+conflicts=("osmium-interface<${OSMIUM_INTERFACE_MIN:-0}")
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')
 
 build() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-fichiers"
     cargo build --release --offline --locked -q
 }
 
 check() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-fichiers"
     cargo test --release --offline --locked -q
 }
 
 package() {
-    cd "$startdir/code"
+    # La fenêtre vient avec l'outil : Osmium Store met l'appli à jour sans l'interface
+    bash "$startdir/code/outils/fenetres_applis.sh" poser fichiers "$pkgdir"
+    cd "$startdir/code/osmium-fichiers"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
     install -Dm755 systeme/osmium-choisir-fichier "$pkgdir/usr/bin/osmium-choisir-fichier"
     install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"

@@ -1,4 +1,4 @@
-# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+# Fabriqué par outils/fabriquer.sh, qui place les dossiers listés dans « dossiers » dans « code/ » et fixe la version
 pkgname=osmium-mail
 pkgver=${OSMIUM_PKGVER:-0}
 pkgrel=1
@@ -9,21 +9,25 @@ license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'openssl' 'curl' 'libnotify' 'inter-font')
 optdepends=('quickshell: fenêtre Mail' 'osmium-agenda: invitations .ics')
 makedepends=('rust')
+# Plus ancienne interface acceptée (outils/interface_minimum.txt du code)
+conflicts=("osmium-interface<${OSMIUM_INTERFACE_MIN:-0}")
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')
 
 build() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-mail"
     cargo build --release --offline --locked -q
 }
 
 check() {
-    cd "$startdir/code"
+    cd "$startdir/code/osmium-mail"
     cargo test --release --offline --locked -q
 }
 
 package() {
-    cd "$startdir/code"
+    # La fenêtre vient avec l'outil : Osmium Store met l'appli à jour sans l'interface
+    bash "$startdir/code/outils/fenetres_applis.sh" poser mail "$pkgdir"
+    cd "$startdir/code/osmium-mail"
     install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
     install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
     # Minuteur de l'utilisateur : le module compilé à la main vit dans /usr/local, le paquet dans /usr
