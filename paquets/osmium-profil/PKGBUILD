@@ -1,0 +1,29 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-profil
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Osmium Atelier : créer son bureau (moteur ; la fenêtre est dans osmium-interface)"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('LicenseRef-OsmiumOS')
+depends=('gcc-libs' 'glibc')
+optdepends=('osmium-interface: la fenêtre Osmium Atelier' 'swaybg: fond d'"'"'écran' 'brightnessctl: luminosité')
+makedepends=('rust')
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -Dm644 systeme/osmium-atelier.desktop "$pkgdir/usr/share/applications/osmium-atelier.desktop"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+}
