@@ -1,12 +1,12 @@
-# Branche « finition » : les chantiers en attente, chacun sur sa branche, essayés sans rien signer ni publier
-name: Essai Finition
+# Branche « essai-fusion » (même nom dans le dépôt privé) : ce qui va être fusionné, essayé sans rien signer ni publier
+name: Essai Fusion
 on:
   push:
-    branches: [finition]
+    branches: [essai-fusion]
 permissions:
   contents: read
 concurrency:
-  group: essai-finition
+  group: essai-fusion
   cancel-in-progress: true
 jobs:
   essai:
@@ -16,21 +16,43 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ref: fin-apparmor-regles, essai: apparmor/essai}
-          - {ref: fin-ssh-parefeu, essai: osmiumos/essai}
-          - {ref: fin-ssh-parefeu, essai: parefeu/essai}
-          - {ref: fin-mots-de-passe, essai: parametres-vue/essai}
-          - {ref: fin-osmium-materiel, essai: materiel/essai}
-          - {ref: fin-osmium-materiel, essai: parametres-vue/essai}
+          - {essai: avance/essai}
+          - {essai: maj/essai}
+          - {essai: canaux/essai}
+          - {essai: arch/essai}
+          - {essai: retour/vue}
+          - {essai: apparmor/essai}
+          - {essai: osmiumos/essai}
+          - {essai: parefeu/essai}
+          - {essai: materiel/essai}
+          - {essai: parametres-vue/essai}
+          - {essai: paquets-systeme/essai}
+          - {essai: licence/essai}
+          - {essai: retour/essai, cas: boot}
+          - {essai: retour/essai, cas: efi}
+          - {essai: retour/auto, cas: boot, panne: noyau}
+          - {essai: retour/auto, cas: boot, panne: ecran}
+          - {essai: retour/auto, cas: efi, panne: noyau}
+          - {essai: retour/auto, cas: efi, panne: ecran}
     steps:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: ${{ matrix.ref }}
+          ref: essai-fusion
           path: osmiumos
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
-      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 -e ESSAI_BRANCHE_DEPOT=maj-finale archlinux:latest bash /depot/essais/${{ matrix.essai }}.sh
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 -e ESSAI_BRANCHE_DEPOT=essai-fusion -e CAS=${{ matrix.cas }} -e PANNE=${{ matrix.panne }} archlinux:latest bash /depot/essais/${{ matrix.essai }}.sh
+  lot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [neuf, mise-a-jour]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm --privileged -v "$PWD:/depot:ro" -e ARCH_DATE="$(date -u -d yesterday +%Y/%m/%d)" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
   paquets:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -40,7 +62,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: fin-osmium-materiel
+          ref: essai-fusion
           path: osmiumos
           fetch-depth: 0
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
