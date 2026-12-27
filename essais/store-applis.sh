@@ -9,8 +9,10 @@ git config --global --add safe.directory '*'; git config --global user.name e; g
 cp -r /w/osmiumos /tmp/code; cd /tmp/code; NEUF=$(git rev-parse HEAD)
 L="interface fichiers store mail agenda profil maj adaptateur coffre lecteur"
 fab() {   # recettes, dossier : fabrique le code en place
-  local o; rm -rf /tmp/rec; mkdir -p /tmp/rec "$2"; for o in $L veille apparmor; do cp -r "$1/paquets/osmium-$o" /tmp/rec/; done
-  PAQUETS=/tmp/rec bash "$1/outils/fabriquer.sh" /tmp/code "$2" || { echo "fabrication ratée"; exit 1; }; }
+  local o; rm -rf /tmp/rec; mkdir -p /tmp/rec "$2"; for o in $L veille apparmor cloison; do cp -r "$1/paquets/osmium-$o" /tmp/rec/; done
+  ls /tmp/l?/ 2>/dev/null | grep zst$ > /tmp/deja    # rien n'est fabriqué deux fois
+  PAQUETS=/tmp/rec DEJA=/tmp/deja bash "$1/outils/fabriquer.sh" /tmp/code "$2" > /tmp/f.log || { cat /tmp/f.log; echo "fabrication ratée"; exit 1; }
+  cat /tmp/f.log; sed -n 's/^= \(.*\) \(.*\) (déjà.*/\1-\2-/p' /tmp/f.log | while read -r d; do cp $(ls /tmp/l?/$d*.zst | head -1) "$2/" 2>/dev/null; done; true; }
 echo "--- fabrication : avant"; git checkout -q origin/main; fab /w/avant /tmp/l1
 echo "--- fabrication : après"; git checkout -q "$NEUF"; fab /w/depot /tmp/l2
 echo "--- fabrication : plus tard (Mail et l'interface ont changé, chacun de leur côté)"
@@ -22,7 +24,7 @@ S=/srv/osmiumos; mkdir -p $S
 publier() { rm -rf $S/*; cp $1/*.zst $S/; (cd $S; for f in *.zst; do gpg --batch --yes --detach-sign -u "$K" "$f"; done; repo-add -q --sign --key "$K" osmiumos.db.tar.gz ./*.zst) >/dev/null 2>&1; chmod -R a+rX /srv; rm -f /var/lib/osmium-maj/applis-base/vue; }
 publier /tmp/l1; printf '[osmiumos]\nSigLevel = Required\nServer = file://%s\n' $S >> /etc/pacman.conf
 echo "--- le PC d'aujourd'hui"
-pacman -Sy --noconfirm $(printf 'osmium-%s ' $L) >/tmp/i.log 2>&1; ok "installation des paquets d'aujourd'hui" '[[ $? -eq 0 ]] && pacman -Q osmium-mail'; tail -3 /tmp/i.log
+pacman -Sy --noconfirm $(printf 'osmium-%s ' $L) >/tmp/i.log 2>&1; ok "installation des paquets d'aujourd'hui" 'pacman -Q $(printf "osmium-%s " $L) >/dev/null' ; [[ $R -eq 0 ]] || { tail -8 /tmp/i.log; exit 1; }
 v() { pacman -Q "osmium-$1" | cut -d' ' -f2; }
 Q=/usr/share/osmiumos/quickshell; ok "la fenêtre Mail est dans l'interface" 'pacman -Qqo $Q/Mail.qml | grep -qx osmium-interface'
 useradd -m essai; H=/home/essai; RUN=/run/user/$(id -u essai); mkdir -p $RUN; chown essai: $RUN; chmod 700 $RUN
@@ -53,7 +55,7 @@ runuser -u essai -- env HOME=$H osmium-store taches | head -c 500; echo
 ok "Osmium Store a mis Mail à jour ($A → $(v mail))" '[[ $(v mail) != $A ]] && grep -q "essai mail" $Q/Mail.qml'
 ok "rien d'autre n'a bougé" '[[ $(v interface) == $I && $(sha256sum /var/lib/pacman/sync/osmiumos.db) == "$D" ]] && ! grep -q "essai interface" $Q/Etat.qml'
 ok "une deuxième fois : déjà à jour" 'M appli mail | grep -q "^ok $(v mail)"'
-ok "appli hors liste refusée" '! M appli interface >/tmp/r 2>&1; grep -q "Osmium Store" /tmp/r'
+ok "appli hors liste refusée" '! M appli interface >/tmp/r 2>&1 && grep -q "Osmium Store" /tmp/r'
 M installer >/dev/null; sleep 1; attendre '.phase=="fini" or .phase=="erreur"'; ok "puis l'interface, avec le système" '[[ $(v interface) != $I ]] && grep -q "essai interface" $Q/Etat.qml'
 ok "aucune dépendance manquante, aucun fichier abîmé" '[[ -z "$(pacman -Dk 2>&1 | grep -v "^No database errors")" && -z "$(pacman -Qk $(pacman -Qq | grep ^osmium) 2>&1 | grep -v " 0 missing files")" ]]'
 
