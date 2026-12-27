@@ -1,0 +1,20 @@
+# Branche d'essai, jamais fusionnée : la fiche d'une appli, avec un vrai flatpak
+name: Essai détails
+on:
+  push:
+    branches: [essai-details]
+permissions:
+  contents: read
+jobs:
+  details:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: details-appli
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/applis/essai.sh
