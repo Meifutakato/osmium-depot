@@ -1,12 +1,12 @@
 # Branche « maj-tranquille » : tout le chantier des mises à jour réuni (dépôt privé, même branche), essayé sans rien signer ni publier
-name: Essai Mises à jour
+name: Essai Mises à jour tranquilles
 on:
   push:
     branches: [maj-tranquille]
 permissions:
   contents: read
 concurrency:
-  group: essai-maj
+  group: essai-maj-tranquille
   cancel-in-progress: true
 jobs:
   pc:
