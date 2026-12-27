@@ -65,6 +65,7 @@ printf 'output HEADLESS-1 resolution 1600x900\nexec quickshell -p %s > /tmp/qs.l
 cat > /tmp/s.sh <<'S'
 export XDG_RUNTIME_DIR=/run/user/$(id -u) WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 QT_QUICK_BACKEND=software OSMIUM_STORE_MAJ=/usr/local/bin/osmium-maj
 sway -c $HOME/sway.conf >/tmp/sway.log 2>&1 & sleep 14; export WAYLAND_DISPLAY=$(basename "$(ls $XDG_RUNTIME_DIR/wayland-? | head -1)")
+export SWAYSOCK=$(ls $XDG_RUNTIME_DIR/sway-ipc.*.sock | head -1)
 ipc() { quickshell ipc -p /usr/share/osmiumos/quickshell call "$@"; }
 for f in "mail ouvrir" "agenda ouvrir" "atelier ouvrir" "store ouvrir"; do set -- $f; ipc $1 $2; sleep 5; swaymsg -t get_tree | jq -r '..|.name? // empty' | sort -u > /tmp/sortie/$1.txt; grim -t jpeg -q 80 /tmp/sortie/$1.jpg; [[ $1 == store ]] || ipc $1 fermer; done
 ipc store page mes; sleep 8; grim -t jpeg -q 80 /tmp/sortie/store-mes.jpg; ipc store fermer
