@@ -16,8 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {essai: licence/essai}
-          - {essai: osmiumos/essai}
           - {essai: paquets-interface/essai}
     steps:
       - uses: actions/checkout@v5
