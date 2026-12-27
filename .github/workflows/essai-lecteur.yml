@@ -1,0 +1,28 @@
+# Branche d'essai, jamais fusionnée : Lecteur OsmiumOS dans Osmium Essai, sans rien signer ni publier
+name: Essai Lecteur
+on:
+  push:
+    branches: [essai-lecteur]
+permissions:
+  contents: read
+concurrency:
+  group: essai-lecteur
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [essai]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: essai-lecteur
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 archlinux:latest bash /depot/essais/${{ matrix.essai }}/essai.sh
