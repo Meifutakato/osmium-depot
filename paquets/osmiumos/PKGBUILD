@@ -9,7 +9,7 @@ license=('LicenseRef-OsmiumOS')
 depends=('gcc-libs' 'glibc' 'osmiumos-keyring'
          'osmium-adaptateur' 'osmium-agenda' 'osmium-agents' 'osmium-apparmor' 'osmium-cloison' 'osmium-coffre' 'osmium-defender' 'osmium-ensemble'
          'osmium-espace' 'osmium-fichiers' 'osmium-gardien' 'osmium-gestes' 'osmium-hypr' 'osmium-ilot'
-         'osmium-interface' 'osmium-jeux' 'osmium-link' 'osmium-mail' 'osmium-maj' 'osmium-pdf'
+         'osmium-interface' 'osmium-jeux' 'osmium-link' 'osmium-mail' 'osmium-maj' 'osmium-materiel' 'osmium-pdf'
          'osmium-rempart' 'osmium-safezone' 'osmium-secours' 'osmium-store' 'osmium-taches' 'osmium-telephone'
          'osmium-usb' 'osmium-veille' 'osmium-windows'
          'hyprland' 'hyprlock' 'hyprpolkitagent' 'hyprland-guiutils' 'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-gtk'

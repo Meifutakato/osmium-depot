@@ -1,0 +1,32 @@
+# Fabriqué par outils/fabriquer.sh, qui place le code du module dans « code/ » et fixe la version
+pkgname=osmium-materiel
+pkgver=${OSMIUM_PKGVER:-0}
+pkgrel=1
+pkgdesc="Fiche du matériel de ce PC : ce qui est reconnu et ce qui marche (lecture seule)"
+arch=('x86_64')
+url="https://github.com/Meifutakato/osmium-depot"
+license=('LicenseRef-OsmiumOS')
+depends=('gcc-libs' 'glibc' 'systemd' 'hwdata')
+makedepends=('rust')
+# !debug : un paquet de débogage contiendrait le code source, qui est privé
+options=('!debug' '!lto')
+
+build() {
+    cd "$startdir/code"
+    cargo build --release --offline --locked -q
+}
+
+check() {
+    cd "$startdir/code"
+    cargo test --release --offline --locked -q
+}
+
+package() {
+    cd "$startdir/code"
+    install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+    install -dm755 "$pkgdir/usr/lib/systemd/system/timers.target.wants"
+    install -m644 systeme/osmium-materiel.{service,timer} "$pkgdir/usr/lib/systemd/system/"
+    sed -i 's|/usr/local/bin/|/usr/bin/|' "$pkgdir/usr/lib/systemd/system/osmium-materiel.service"
+    ln -s ../osmium-materiel.timer "$pkgdir/usr/lib/systemd/system/timers.target.wants/"
+    install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
+}

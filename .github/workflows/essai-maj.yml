@@ -1,44 +1,58 @@
-# Branche « maj-finale » : tout le chantier des mises à jour réuni (dépôt privé, même branche), essayé sans rien signer ni publier
-name: Essai Mises à jour
+# Branche « finition » : les chantiers en attente, chacun sur sa branche, essayés sans rien signer ni publier
+name: Essai Finition
 on:
   push:
-    branches: [maj-finale]
+    branches: [finition]
 permissions:
   contents: read
 concurrency:
-  group: essai-maj-finale
+  group: essai-finition
   cancel-in-progress: true
 jobs:
-  pc:
+  essai:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        essai: [avance/essai.sh, maj/essai.sh, canaux/essai.sh, arch/essai.sh, retour/essai.sh, retour/vue.sh]
-        cas: [boot]
         include:
-          - {essai: retour/essai.sh, cas: efi}
-          - {essai: retour/auto.sh, cas: boot, panne: noyau}
-          - {essai: retour/auto.sh, cas: boot, panne: ecran}
-          - {essai: retour/auto.sh, cas: efi, panne: noyau}
-          - {essai: retour/auto.sh, cas: efi, panne: ecran}
+          - {ref: fin-apparmor-regles, essai: apparmor/essai}
+          - {ref: fin-ssh-parefeu, essai: osmiumos/essai}
+          - {ref: fin-ssh-parefeu, essai: parefeu/essai}
+          - {ref: fin-mots-de-passe, essai: parametres-vue/essai}
+          - {ref: fin-osmium-materiel, essai: materiel/essai}
+          - {ref: fin-osmium-materiel, essai: parametres-vue/essai}
     steps:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: maj-finale
+          ref: ${{ matrix.ref }}
           path: osmiumos
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
-      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e CAS=${{ matrix.cas }} -e PANNE=${{ matrix.panne }} archlinux:latest bash /depot/essais/${{ matrix.essai }}
-  lot:
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 -e ESSAI_BRANCHE_DEPOT=maj-finale archlinux:latest bash /depot/essais/${{ matrix.essai }}.sh
+  paquets:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        cas: [neuf, mise-a-jour]
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
-      - run: docker run --rm --privileged -v "$PWD:/depot:ro" -e ARCH_DATE="$(date -u -d yesterday +%Y/%m/%d)" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
+        with: { path: depot }
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: fin-osmium-materiel
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p seul && cp -r depot/paquets/osmium-maj depot/paquets/osmium-materiel seul/
+          docker run --rm -v "$PWD:/w" -e PAQUETS=/w/seul archlinux:latest bash -c '
+            set -e; pacman -Syu --noconfirm --needed base-devel rust git jq >/dev/null 2>&1
+            bash /w/depot/outils/fabriquer.sh /w/osmiumos /tmp/s; pacman -U --noconfirm /tmp/s/*.zst >/dev/null
+            pacman -Ql osmium-maj osmium-materiel | grep -v "/$"
+            grep -qx "ExecStart=/usr/bin/osmium-maj retour-auto" /usr/lib/systemd/system/osmium-retour.service && echo "✓ retour automatique livré"
+            systemd-analyze verify /usr/lib/systemd/system/osmium-{retour.service,retour.target,maj.service,materiel.service,materiel.timer} && echo "✓ services valides"
+            ! systemctl is-enabled -q osmium-maj && echo "✓ osmium-maj installé, pas activé"
+            osmium-materiel ecrire && jq -e .format /var/lib/osmiumos/materiel.json && echo "✓ fiche écrite"
+            pacman -R --noconfirm osmium-maj osmium-materiel >/dev/null && ! ls /usr/lib/systemd/system/osmium-* 2>/dev/null && echo "✓ désinstallés proprement"'
