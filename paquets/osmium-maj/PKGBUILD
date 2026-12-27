@@ -32,6 +32,10 @@ package() {
     chmod 644 "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
     grep -qx 'ExecStart=/usr/bin/osmium-maj servir auto' "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
     ! grep -q 'UTILISATEUR\|/usr/local' "$pkgdir/usr/lib/systemd/system/osmium-maj.service"
+    # Lancés seulement par le menu de démarrage, quand le PC ne démarre plus après une mise à jour
+    install -m644 systeme/osmium-retour.{service,target} "$pkgdir/usr/lib/systemd/system/"
+    sed -i 's|/usr/local/bin/|/usr/bin/|' "$pkgdir/usr/lib/systemd/system/osmium-retour.service"
+    grep -qx 'ExecStart=/usr/bin/osmium-maj retour-auto' "$pkgdir/usr/lib/systemd/system/osmium-retour.service"
     install -Dm644 "systeme/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
     install -Dm644 "$startdir/LICENCE" "$pkgdir/usr/share/licenses/$pkgname/LICENCE"
 }
