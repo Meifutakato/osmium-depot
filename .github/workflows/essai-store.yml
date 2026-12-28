@@ -1,0 +1,28 @@
+# Branche « store-finitions » : captures d'Osmium Store, sans rien signer ni publier
+name: Essai Store
+on:
+  push:
+    branches: [store-finitions]
+permissions:
+  contents: read
+concurrency:
+  group: essai-store
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: store-finitions
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p captures
+          docker run --rm --privileged --shm-size=1g -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash /depot/essais/store-mes/essai.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: {name: captures, path: captures, retention-days: 3, if-no-files-found: ignore}
