@@ -1,0 +1,81 @@
+# Branche « coffre-telephone » : Osmium Link (service, téléphone, vraie appli dans un émulateur), essayé sans rien publier.
+# Journal lisible par tous : les compilations n'y mettent jamais de code source (sortie dans un fichier, puis triée).
+name: Essai Link
+on:
+  push:
+    branches: [coffre-telephone]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: essai-link
+  cancel-in-progress: true
+env:
+  TRI: "^(error|warning)(\\[|:)|^ *--> |^test |^test result|^e: |panicked at|BUILD|FAILED"
+jobs:
+  coeur:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: coffre-telephone
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - name: Essais du service et du téléphone
+        working-directory: osmiumos/osmium-link
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy > /dev/null 2>&1; rustup default stable > /dev/null 2>&1
+          R=0
+          cargo test --release --locked > /tmp/j 2>&1 || R=1; grep -E "$TRI" /tmp/j | cut -c1-200 || true
+          cargo clippy --locked --release --all-targets -- -D warnings > /tmp/j 2>&1 || R=1; grep -E "$TRI" /tmp/j | cut -c1-200 || true
+          exit $R
+  emulateur:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: coffre-telephone
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "17"}
+      - name: Place sur le disque et émulateur rapide
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Service du PC, coffre et cœur de l'appli
+        working-directory: osmiumos/osmium-link
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-linux-android > /dev/null 2>&1; rustup default stable > /dev/null 2>&1
+          cargo install cargo-ndk --locked > /dev/null 2>&1
+          compiler() { "$@" > /tmp/j 2>&1 || { grep -E "$TRI" /tmp/j | cut -c1-200; exit 1; }; }
+          compiler cargo build --release --locked -p osmium-link
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          compiler cargo ndk -t x86_64 --platform 29 -o android/app/src/main/jniLibs build --release --locked -p osmium-link-telephone
+          cp target/release/osmium-link /tmp/; cargo clean > /dev/null 2>&1; mkdir -p target/release; mv /tmp/osmium-link target/release/
+          cd ../osmium-coffre; compiler cargo build --release --locked --offline
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: "8.14"}
+      - name: Appli (x86_64, clé de test)
+        working-directory: osmiumos/osmium-link/android
+        run: |
+          OSMIUM_LINK_ESSAI=1 OSMIUM_LINK_ABIS=x86_64 gradle assembleRelease --no-daemon > /tmp/j 2>&1 || { grep -E "$TRI|What went wrong|^> " /tmp/j | cut -c1-240 | head -40; exit 1; }
+      - run: (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq) > /dev/null 2>&1 || true
+      - name: Émulateur Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          disk-size: 3000M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: osmiumos
+          script: bash osmium-link/android/essai/emulateur.sh
