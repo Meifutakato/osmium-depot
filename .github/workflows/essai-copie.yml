@@ -1,0 +1,30 @@
+# Branche « copie-protegee » : copier-coller protégé, essayé sur un vrai bureau sans rien signer ni publier
+name: Essai Copie
+on:
+  push:
+    branches: [copie-protegee]
+permissions:
+  contents: read
+concurrency:
+  group: essai-copie
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: copie-protegee
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          sudo modprobe vkms || { sudo apt-get update -q && sudo apt-get install -yq "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe vkms; }
+          sudo modprobe uinput || true
+          mkdir -p captures
+          docker run --rm --privileged --shm-size=1g -v /dev:/dev -v /run/udev:/run/udev:ro -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash /depot/essais/copie/essai.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: {name: captures, path: captures, retention-days: 3, if-no-files-found: ignore}
