@@ -1,8 +1,8 @@
-# Branche « coffre-mdp » : coffre à mots de passe, essayé sans rien signer ni publier
+# Branche « coffre-telephone » : coffre à mots de passe, essayé sans rien signer ni publier
 name: Essai Coffre
 on:
   push:
-    branches: [coffre-mdp]
+    branches: [coffre-telephone]
 permissions:
   contents: read
 concurrency:
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: coffre-mdp
+          ref: coffre-telephone
           path: osmiumos
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false

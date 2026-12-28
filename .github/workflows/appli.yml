@@ -1,0 +1,56 @@
+# L'appli Android Osmium Link, signée avec sa clé, publiée en téléchargement direct (version « appli »).
+# Lancée à la main seulement. Sans la clé, rien n'est publié : une autre signature obligerait à désinstaller l'appli.
+name: Appli Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: appli
+jobs:
+  appli:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Clé de signature
+        env:
+          CLE: ${{ secrets.OSMIUM_LINK_CLE_B64 }}
+          MDP: ${{ secrets.OSMIUM_LINK_CLE_MDP }}
+        run: |
+          [ -n "$CLE" ] && [ -n "$MDP" ] || { echo "::error::Clé de signature absente : lance outils/osmium_link_cle.sh"; exit 1; }
+          echo "$CLE" | base64 -d > "$RUNNER_TEMP/osmium-link.jks"
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "17"}
+      - name: Cœur de l'appli (arm64)
+        working-directory: osmiumos/osmium-link
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-linux-android > /dev/null 2>&1; rustup default stable > /dev/null 2>&1
+          cargo install cargo-ndk --locked > /dev/null 2>&1
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a --platform 29 -o android/app/src/main/jniLibs build --release --locked -p osmium-link-telephone > /tmp/j 2>&1 || { grep -E "^error|^ *--> " /tmp/j | cut -c1-200; exit 1; }
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: "8.14"}
+      - name: APK signée
+        working-directory: osmiumos/osmium-link/android
+        env:
+          OSMIUM_LINK_CLE_MDP: ${{ secrets.OSMIUM_LINK_CLE_MDP }}
+        run: |
+          export OSMIUM_LINK_CLE="$RUNNER_TEMP/osmium-link.jks" OSMIUM_LINK_VERSION=$((1000 + GITHUB_RUN_NUMBER))
+          gradle assembleRelease --no-daemon > /tmp/j 2>&1 || { grep -E "^e: |What went wrong|^> " /tmp/j | cut -c1-240 | head -30; exit 1; }
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/osmium-link.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"/apksigner verify --print-certs "$RUNNER_TEMP/osmium-link.apk" | grep -q "CN=Osmium Link"
+          rm -f "$RUNNER_TEMP/osmium-link.jks"
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view appli > /dev/null 2>&1 || gh release create appli --latest=false --title "Osmium Link pour Android" --notes "L'appli du téléphone, signée."
+          gh release upload appli "$RUNNER_TEMP/osmium-link.apk" --clobber
