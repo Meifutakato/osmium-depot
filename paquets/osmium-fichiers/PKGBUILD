@@ -6,7 +6,7 @@ pkgdesc="Osmium Fichiers : gestionnaire de fichiers, et sélecteur de fichiers d
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
-depends=('gcc-libs' 'glibc' 'libarchive' 'glib2' 'udisks2' 'wl-clipboard' 'xdg-user-dirs' 'xdg-utils' 'ffmpeg' 'bubblewrap' 'poppler')
+depends=('gcc-libs' 'glibc' 'libarchive' 'glib2' 'udisks2' 'exfatprogs' 'wl-clipboard' 'xdg-user-dirs' 'xdg-utils' 'ffmpeg' 'bubblewrap' 'poppler')
 optdepends=('quickshell: fenêtre Fichiers' 'osmium-coffre: dossiers protégés')
 makedepends=('rust')
 # Plus ancienne interface acceptée (outils/interface_minimum.txt du code)

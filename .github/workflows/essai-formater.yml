@@ -1,0 +1,27 @@
+# Branche « fichiers-formater » : formater une clé USB, essayé sur une image de disque ; rien n'est publié
+name: Essai Formater
+on:
+  push:
+    branches: [fichiers-formater]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: fichiers-formater
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq udisks2 exfatprogs dosfstools > /dev/null 2>&1
+          sudo systemctl start udisks2
+          cd osmiumos/osmium-fichiers && rustup update stable > /dev/null 2>&1; cargo build --offline > /tmp/j 2>&1 || { grep -E '^error' /tmp/j; exit 1; }
+          sudo bash ../essais/formater/essai.sh "$PWD/target/debug/osmium-fichiers"
+      - if: always()
+        run: |
+          docker run --rm --privileged --shm-size=1g -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/formater/vue.sh
