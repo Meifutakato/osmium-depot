@@ -11,7 +11,11 @@ concurrency:
 jobs:
   essai:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 14
+    # La machine prêtée n'a pas toujours un écran que Hyprland accepte : trois tirages
+    strategy:
+      fail-fast: false
+      matrix: {tirage: [1, 2, 3]}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -24,7 +28,7 @@ jobs:
           sudo modprobe vkms || { sudo apt-get update -q && sudo apt-get install -yq "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe vkms; }
           sudo modprobe uinput || true
           mkdir -p captures
-          docker run --rm --privileged --shm-size=1g -v /dev:/dev -v /run/udev:/run/udev:ro -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash /depot/essais/copie/essai.sh
+          timeout 700 docker run --rm --privileged --shm-size=1g -v /dev:/dev -v /run/udev:/run/udev:ro -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash /depot/essais/copie/essai.sh
       - uses: actions/upload-artifact@v5
         if: always()
-        with: {name: captures, path: captures, retention-days: 3, if-no-files-found: ignore}
+        with: {name: "captures-${{ matrix.tirage }}", path: captures, retention-days: 3, if-no-files-found: ignore}
