@@ -6,8 +6,8 @@ pkgdesc="Dossiers protégés d'Osmium Fichiers : chiffrés, ouverts par mot de p
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
-depends=('gcc-libs' 'glibc' 'gocryptfs' 'fuse3' 'openssl' 'libarchive' 'qrencode' 'zbar' 'poppler' 'util-linux' 'sudo')
-optdepends=('osmium-fichiers: fenêtre')
+depends=('gcc-libs' 'glibc' 'systemd' 'gocryptfs' 'fuse3' 'openssl' 'libarchive' 'qrencode' 'zbar' 'poppler' 'util-linux' 'sudo')
+optdepends=('osmium-fichiers: fenêtre' 'tpm2-tss: mots de passe des applis liés à la puce de sécurité du PC')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')

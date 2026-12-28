@@ -1,0 +1,28 @@
+# Branche « coffre-mdp » : coffre à mots de passe, essayé sans rien signer ni publier
+name: Essai Coffre
+on:
+  push:
+    branches: [coffre-mdp]
+permissions:
+  contents: read
+concurrency:
+  group: essai-coffre
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: coffre-mdp
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p captures
+          docker run --rm --privileged --shm-size=1g -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash /depot/essais/coffre-mdp/essai.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: {name: captures, path: captures, retention-days: 3, if-no-files-found: ignore}
