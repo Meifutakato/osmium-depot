@@ -11,7 +11,7 @@ concurrency:
   group: essai-link
   cancel-in-progress: true
 env:
-  TRI: "^(error|warning)(\\[|:)|^ *--> |^test |^test result|^e: |panicked at|BUILD|FAILED"
+  TRI: "^(error|warning)(\\[|:)|^ *--> |^test |^test result|^e: |panicked at|BUILD|FAILED|jamais|assertion"
 jobs:
   coeur:
     runs-on: ubuntu-24.04
