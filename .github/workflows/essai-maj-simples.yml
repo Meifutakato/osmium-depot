@@ -1,0 +1,25 @@
+# Branche « maj-simples » : Store et Paramètres qui se renvoient l'un à l'autre, copie d'essai rangée ; rien n'est publié
+name: Essai Maj simples
+on:
+  push:
+    branches: [maj-simples]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: maj-simples
+          fetch-depth: 0
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          sudo git config --global --add safe.directory '*'
+          sudo bash osmiumos/essais/maj-simples/copie.sh
+      - if: always()
+        run: docker run --rm --privileged --shm-size=1g -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/store-mes/essai.sh
