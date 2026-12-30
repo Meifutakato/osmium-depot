@@ -1,0 +1,29 @@
+# Branche « mode-panique » : la coupure dans un Arch démarré, et le bandeau à l'écran ; rien n'est publié
+name: Essai Panique
+on:
+  push:
+    branches: [mode-panique]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [vue, coupure]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: mode-panique
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - if: matrix.cas == 'vue'
+        run: docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/panique/vue.sh
+      - if: matrix.cas == 'coupure'
+        run: |
+          sudo modprobe veth nf_tables || true
+          (cd osmium-essai && cargo build --release --offline > /tmp/j 2>&1) || { grep -E '^error' /tmp/j; exit 1; }
+          osmium-essai/target/release/osmium-essai lancer panique
