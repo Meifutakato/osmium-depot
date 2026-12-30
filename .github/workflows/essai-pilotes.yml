@@ -23,7 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {essai: pilote/diag}
+          - {essai: pilote/essai}
+          - {essai: pilote/vue}
     steps:
       - uses: actions/checkout@v5
         with: {path: depot}
