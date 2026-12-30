@@ -18,4 +18,4 @@ jobs:
           persist-credentials: false
       - run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-          docker run --rm --privileged -e FILMER=1 --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/droits/essai.sh
+          docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/droits/essai.sh
