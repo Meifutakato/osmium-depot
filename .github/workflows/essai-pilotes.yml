@@ -1,0 +1,17 @@
+# Branche « pilotes » : recopie de chwd et des pilotes. Rien n'est publié, aucune vraie clé. Journal public : aucun code privé affiché.
+name: Essai pilotes
+on:
+  push:
+    branches: [pilotes]
+permissions:
+  contents: read
+concurrency:
+  group: essai-pilotes
+  cancel-in-progress: true
+jobs:
+  recopie:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm -v "$PWD:/depot:ro" archlinux:latest bash -c 'pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1; bash /depot/essais/recopie.sh'

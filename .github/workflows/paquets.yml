@@ -64,6 +64,7 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "essai" or .tag_name == "paquets") | .assets[].name' > deja.txt
           mkdir -p sortie
           bash outils/fabriquer.sh osmiumos sortie
+          bash outils/recopier.sh sortie     # chwd et les pilotes de CachyOS, signature vérifiée
           if ls sortie/*.pkg.tar.zst >/dev/null 2>&1; then echo "nouveau=oui" >> "$GITHUB_OUTPUT"; else echo "Rien de nouveau."; fi
       - uses: actions/upload-artifact@v5
         if: steps.fabrication.outputs.nouveau == 'oui'
@@ -144,14 +145,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [neuf, mise-a-jour, ecran]
+        cas: [neuf, mise-a-jour, ecran, pilotes]
     steps:
       - uses: actions/checkout@v5
       - run: docker run --rm --privileged -v "$PWD:/depot:ro" -e ARCH_DATE="${{ needs.arch.outputs.date }}" archlinux:latest bash /depot/essais/canal.sh ${{ matrix.cas }}
-        if: matrix.cas != 'ecran'
+        if: matrix.cas == 'neuf' || matrix.cas == 'mise-a-jour'
       # Vrai noyau, menu de démarrage, écran de connexion et bureau
       - run: docker run --rm --privileged -v /dev:/dev -v "$PWD:/depot:ro" -e ARCH_DATE="${{ needs.arch.outputs.date }}" archlinux:latest bash /depot/essais/ecran.sh
         if: matrix.cas == 'ecran'
+      # Les pilotes NVIDIA se fabriquent-ils pour le noyau de ce lot ? Sinon : écran noir chez ceux qui en ont une
+      - run: docker run --rm -v "$PWD:/depot:ro" -e ARCH_DATE="${{ needs.arch.outputs.date }}" archlinux:latest bash /depot/essais/pilotes.sh
+        if: matrix.cas == 'pilotes'
 
   promouvoir:
     needs: [publier, essayer, arch]

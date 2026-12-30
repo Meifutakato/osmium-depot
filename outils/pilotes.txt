@@ -1,0 +1,12 @@
+# Paquets de CachyOS recopiés tels quels dans le dépôt (outils/recopier.sh) : Arch ne les a pas.
+# chwd choisit le pilote ; les autres sont ceux qu'il demande pour une carte NVIDIA.
+chwd
+cachyos-drm-awaiter
+# NVIDIA des générations GTX 750 à GTX 10 (pilote 580, que le pilote actuel d'Arch ne gère plus)
+nvidia-580xx-utils
+nvidia-580xx-dkms
+nvidia-580xx-settings
+libxnvctrl-580xx
+opencl-nvidia-580xx
+lib32-nvidia-580xx-utils
+lib32-opencl-nvidia-580xx

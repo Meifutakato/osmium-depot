@@ -27,7 +27,9 @@ lot() {
   rm -rf "$d"
 }
 # Un nom de paquet du carnet ne sert jamais de chemin
-valide() { [[ "$1" =~ ^osmium[a-z0-9-]*-[0-9][A-Za-z0-9._]*-[0-9]+-(x86_64|any)\.pkg\.tar\.zst$ ]]; }
+# Les nôtres, et ceux de CachyOS recopiés tels quels (pilotes.txt)
+TIERS=$(grep -vE '^[[:space:]]*(#|$)' "$(dirname "${BASH_SOURCE[0]}")/pilotes.txt" | tr '\n' '|')
+valide() { [[ "$1" =~ ^(${TIERS}osmium[a-z0-9-]*)-[0-9][A-Za-z0-9._]*-[0-9]+(\.[0-9]+)?-(x86_64|any)\.pkg\.tar\.zst$ ]]; }
 date_arch() { [[ "$1" =~ ^20[0-9]{2}/[01][0-9]/[0-3][0-9]$ ]]; }
 
 case "$quoi" in

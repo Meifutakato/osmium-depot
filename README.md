@@ -12,6 +12,7 @@ Clé de signature : `AE312E54108CB19ED50129D927D864FC5AEE4A01`
 |---|---|
 | `paquets/` | une recette (`PKGBUILD`) par outil |
 | `outils/fabriquer.sh` | compile les paquets |
+| `outils/recopier.sh` | recopie chwd et les pilotes de CachyOS (`outils/pilotes.txt`), signature vérifiée |
 | `outils/signer.sh` | les signe et met à jour la liste du dépôt |
 | `outils/creer-cle.sh` | crée la clé de signature (une seule fois, sur ton PC) |
 | `outils/regler-github.sh` | crée la clé et l'enregistre dans GitHub, sans copier-coller |
@@ -60,6 +61,19 @@ Changer de canal : Paramètres › Mises à jour, ou `sudo osmium-maj canal essa
 
 À la main : Actions › **Paquets** › Run workflow, choix « stable » : `maintenant` (correction urgente), `pause` (un problème est
 signalé), `reprendre`.
+
+## Pilotes recopiés de CachyOS
+
+Arch n'a ni `chwd` (le choix du pilote) ni le pilote NVIDIA 580 des cartes GTX 750 à GTX 10. Chaque nuit, `outils/recopier.sh` reprend
+ces paquets chez [CachyOS](https://cachyos.org), sans les modifier, après contrôle de leur signature. Ils suivent ensuite le même
+chemin que les autres : signature, essai (les pilotes sont fabriqués pour le noyau du lot), 3 jours, puis stable.
+
+Un pilote qui ne se fabrique plus arrête tout le lot : un noyau sans son pilote donnerait un écran noir. Si une correction urgente
+attend derrière, choix `maintenant` ci-dessus.
+
+Ces paquets gardent leur propre licence, jointe à chacun. Sources : [chwd](https://github.com/CachyOS/chwd),
+[recettes de CachyOS](https://github.com/CachyOS/CachyOS-PKGBUILDS), [nvidia-settings](https://github.com/NVIDIA/nvidia-settings) (GPL) ;
+[NVIDIA](https://www.nvidia.com/en-us/drivers/unix/) (licence NVIDIA : fichiers non modifiés, réservés aux cartes NVIDIA).
 
 ## Ajouter un outil
 
