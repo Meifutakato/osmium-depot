@@ -1,0 +1,38 @@
+# Branche « pilotes » : recopie de chwd et des pilotes. Rien n'est publié, aucune vraie clé. Journal public : aucun code privé affiché.
+name: Essai pilotes
+on:
+  push:
+    branches: [pilotes]
+permissions:
+  contents: read
+concurrency:
+  group: essai-pilotes
+  cancel-in-progress: true
+jobs:
+  recopie:
+    if: "!contains(github.event.head_commit.message, 'seul')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm -v "$PWD:/depot:ro" archlinux:latest bash -c 'pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1; bash /depot/essais/recopie.sh'
+  osmiumos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {essai: pilote/essai}
+          - {essai: pilote/vue}
+    steps:
+      - uses: actions/checkout@v5
+        with: {path: depot}
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: pilotes
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -v "$PWD/depot:/pub:ro" -e CAS=${{ matrix.cas }} -e PANNE=${{ matrix.panne }} archlinux:latest bash /depot/essais/${{ matrix.essai }}.sh
