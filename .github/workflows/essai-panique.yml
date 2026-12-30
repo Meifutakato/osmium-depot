@@ -1,8 +1,8 @@
-# Branche « mode-panique » : la coupure dans un Arch démarré, et le bandeau à l'écran ; rien n'est publié
+# Branche « panique-affichage » : la coupure dans un Arch démarré, et le bandeau à l'écran ; rien n'est publié
 name: Essai Panique
 on:
   push:
-    branches: [mode-panique]
+    branches: [panique-affichage]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: mode-panique
+          ref: panique-affichage
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - if: matrix.cas == 'vue'
