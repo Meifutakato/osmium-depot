@@ -6,7 +6,7 @@ pkgdesc="Fiche du matériel de ce PC : ce qui est reconnu et ce qui marche (lect
 arch=('x86_64')
 url="https://github.com/Meifutakato/osmium-depot"
 license=('LicenseRef-OsmiumOS')
-depends=('gcc-libs' 'glibc' 'systemd' 'hwdata')
+depends=('gcc-libs' 'glibc' 'systemd' 'hwdata' 'chwd')
 makedepends=('rust')
 # !debug : un paquet de débogage contiendrait le code source, qui est privé
 options=('!debug' '!lto')
