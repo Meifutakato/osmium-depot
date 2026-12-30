@@ -1,0 +1,19 @@
+# Branche « menu-coupe » : le menu, du petit écran au grand ; rien n'est publié
+name: Essai Menu
+on:
+  push:
+    branches: [essai-menu]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: menu-coupe
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/menu/essai.sh
