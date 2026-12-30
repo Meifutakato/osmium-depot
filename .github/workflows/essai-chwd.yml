@@ -20,4 +20,4 @@ jobs:
           path: osmiumos
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
-      - run: timeout 1100 docker run --rm -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/materiel/chwd.sh
+      - run: timeout 1100 docker run --rm --privileged -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/materiel/chwd.sh
