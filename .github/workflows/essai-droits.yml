@@ -1,0 +1,21 @@
+# Branche « droits-bulles » : droits réglables, essayés sur de vraies bulles (rien n'est publié)
+name: Essai Droits
+on:
+  push:
+    branches: [droits-bulles]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: droits-bulles
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/droits/essai.sh
