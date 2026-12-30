@@ -17,4 +17,4 @@ jobs:
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: |
-          docker run --rm --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/batterie/essai.sh
+          docker run --rm --cap-add SYS_NICE --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/batterie/essai.sh
