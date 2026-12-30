@@ -1,0 +1,23 @@
+# Branche « essai-chwd » : choix de chwd lu sans rien installer. Rien n'est signé ni publié. Journal public : aucun code affiché.
+name: Essai chwd
+on:
+  push:
+    branches: [essai-chwd]
+permissions:
+  contents: read
+concurrency:
+  group: essai-chwd
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: materiel-comparer
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: timeout 1100 docker run --rm -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/materiel/chwd.sh
