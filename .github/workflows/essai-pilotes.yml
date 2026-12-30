@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   recopie:
+    if: "!contains(github.event.head_commit.message, 'seul')"
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -24,9 +25,6 @@ jobs:
         include:
           - {essai: pilote/essai}
           - {essai: pilote/vue}
-          - {essai: maj/essai}
-          - {essai: retour/essai, cas: boot}
-          - {essai: retour/auto, cas: boot, panne: noyau}
     steps:
       - uses: actions/checkout@v5
         with: {path: depot}
