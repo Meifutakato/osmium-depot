@@ -1,0 +1,20 @@
+# Branche « suivi-batterie » : page Batterie avec le vrai Quickshell et une fausse batterie (rien n'est publié)
+name: Essai Batterie
+on:
+  push:
+    branches: [suivi-batterie]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: suivi-batterie
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          docker run --rm --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/batterie/essai.sh
