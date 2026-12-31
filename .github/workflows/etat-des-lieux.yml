@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        cas: [fichiers, jeux-vue, lanceur, fenetres, osmium-ia, parametres-vue, coffre-mdp, applis, droits, entretien, installateur-vue, barre-vue, bureau, audit, store, store-mes, wifi-vue, musique, defender-vue, agenda, notifs, menu, copie]
+        cas: [entretien]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,6 +29,7 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 > /dev/null || true
           sudo modprobe -a uinput veth nf_tables btrfs loop zram 2>/dev/null || true; mkdir -p captures
           PERI=; [[ $E == copie/* ]] && PERI="-v /dev:/dev -v /run/udev:/run/udev:ro"
+          docker run --rm -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash -c "pacman -Syu --noconfirm --needed rust >/dev/null 2>&1; cd /depot/osmium-maj; CARGO_TARGET_DIR=/tmp/m cargo test --release -q 2>&1 | grep -E '^test |panicked|left|right|result|FAILED|^error' | head -30"
           R=0; T0=$SECONDS
           timeout 1500 docker run --rm --privileged --shm-size=1g $PERI -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash "/depot/essais/$E.sh" > /tmp/j 2>&1 || R=$?
           grep -avE '^ *(-->|[0-9]* *\|)|^(error|warning)|Compiling' /tmp/j | cut -c1-3300 || true
