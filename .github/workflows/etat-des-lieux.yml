@@ -14,21 +14,23 @@ jobs:
       fail-fast: false
       max-parallel: 18
       matrix:
-        cas: [applis, coffre-mdp, droits, entretien, wifi-vue]
+        cas: [fichiers, jeux-vue, lanceur, fenetres, osmium-ia, parametres-vue, coffre-mdp, applis, droits, entretien, installateur-vue, barre-vue, bureau, audit, store, store-mes, wifi-vue, musique, defender-vue, agenda, notifs, menu, copie]
     steps:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: main
+          ref: finition-visible
           path: osmiumos
           fetch-depth: 0
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: |
           E="${{ matrix.cas }}"; [[ "$E" == */* ]] || E="$E/essai"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 > /dev/null || true
           sudo modprobe -a uinput veth nf_tables btrfs loop zram 2>/dev/null || true; mkdir -p captures
+          PERI=; [[ $E == copie/* ]] && PERI="-v /dev:/dev -v /run/udev:/run/udev:ro"
           R=0; T0=$SECONDS
-          timeout 2700 docker run --rm --privileged --shm-size=1g -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash "/depot/essais/$E.sh" > /tmp/j 2>&1 || R=$?
+          timeout 1500 docker run --rm --privileged --shm-size=1g $PERI -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash "/depot/essais/$E.sh" > /tmp/j 2>&1 || R=$?
           grep -avE '^ *(-->|[0-9]* *\|)|^(error|warning)|Compiling' /tmp/j | cut -c1-3300 || true
           echo "RESULTAT $E code=$R bons=$(grep -ac '✓' /tmp/j) ratés=$(grep -ac '✗' /tmp/j) durée=$((SECONDS-T0))s"
           exit $R
