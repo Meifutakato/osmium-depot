@@ -1,8 +1,8 @@
-# Branche « ssh-pro » : l'accès à distance dans un Arch démarré, et la carte des Paramètres à l'écran ; rien n'est publié
+# Branche « ssh-alarme » : l'accès à distance dans un Arch démarré, et la carte des Paramètres à l'écran ; rien n'est publié
 name: Essai SSH
 on:
   push:
-    branches: [ssh-pro]
+    branches: [ssh-alarme]
 permissions:
   contents: read
 concurrency:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: ssh-pro
+          ref: ssh-alarme
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - if: matrix.cas == 'vue'
