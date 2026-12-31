@@ -1,0 +1,32 @@
+# Branche « ssh-pro » : l'accès à distance dans un Arch démarré, et la carte des Paramètres à l'écran ; rien n'est publié
+name: Essai SSH
+on:
+  push:
+    branches: [ssh-pro]
+permissions:
+  contents: read
+concurrency:
+  group: essai-ssh
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [vue, acces]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: ssh-pro
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - if: matrix.cas == 'vue'
+        run: docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/ssh/vue.sh
+      - if: matrix.cas == 'acces'
+        run: |
+          sudo modprobe veth nf_tables || true
+          (cd osmium-essai && cargo build --release --offline > /tmp/j 2>&1) || { grep -E '^error' /tmp/j; exit 1; }
+          osmium-essai/target/release/osmium-essai lancer ssh
