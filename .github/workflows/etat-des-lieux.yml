@@ -1,0 +1,34 @@
+# Branche « etat-des-lieux » : tous les essais du code relancés sur la version actuelle ; rien n'est publié.
+# Journal lisible par tous : seulement les résultats et les captures, jamais ce que disent les compilateurs.
+name: État des lieux
+on:
+  push:
+    branches: [etat-des-lieux]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        cas: [agenda, applis, arriere-plan, audit, avance, barre-vue, barres-vue, batterie, bureau, coffre-mdp, coffre, connexion, copie, defender-vue, droits, entretien, espace, fenetres, fichiers, fluidite, garde, gestes, interface, jeux-vue, installateur-vue, lanceur, lecteur, link-vue, link, masquage, menu, musique, notifs, osmium-ia, parametres-vue, parefeu, profil, store-github, store-mes, store, telephone, wifi-vue, windows, formater/vue, panique/vue, ssh/vue, apparmor/vue]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: main
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          E="${{ matrix.cas }}"; [[ "$E" == */* ]] || E="$E/essai"
+          sudo modprobe -a uinput veth nf_tables btrfs loop zram 2>/dev/null || true; mkdir -p captures
+          R=0; T0=$SECONDS
+          timeout 2700 docker run --rm --privileged --shm-size=1g -v /dev:/dev -v /run/udev:/run/udev:ro -v "$PWD/osmiumos:/depot:ro" -v "$PWD/captures:/captures" archlinux:latest bash "/depot/essais/$E.sh" > /tmp/j 2>&1 || R=$?
+          grep -aE '✓|✗|^IMG |^(ESSAI|TOUT)|capture :' /tmp/j | cut -c1-3300 || true
+          echo "RESULTAT $E code=$R bons=$(grep -ac '✓' /tmp/j) ratés=$(grep -ac '✗' /tmp/j) durée=$((SECONDS-T0))s"
+          exit $R
