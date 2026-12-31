@@ -1,4 +1,4 @@
-# Branche « installateur-accueil » : la fenêtre de l installateur ; rien n'est publié
+# Branche « installateur-plein-ecran » : la fenêtre de l installateur ; rien n'est publié
 name: Essai Accueil
 on:
   push:
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Meifutakato/osmiumos
-          ref: installateur-accueil
+          ref: installateur-plein-ecran
           ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
           persist-credentials: false
       - run: docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/installateur-vue/essai.sh
