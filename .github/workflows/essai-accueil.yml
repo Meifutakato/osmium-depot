@@ -1,0 +1,19 @@
+# Branche « installateur-accueil » : la fenêtre de l installateur ; rien n'est publié
+name: Essai Accueil
+on:
+  push:
+    branches: [essai-accueil]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: installateur-accueil
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: docker run --rm --privileged --shm-size=1g -v "$PWD:/depot:ro" archlinux:latest bash /depot/essais/installateur-vue/essai.sh
