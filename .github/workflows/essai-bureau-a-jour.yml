@@ -20,5 +20,5 @@ jobs:
           persist-credentials: false
       - run: |
           sudo modprobe -a veth nf_tables || true
-          docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 archlinux:latest bash /depot/essais/osmiumos/essai.sh > /tmp/j 2>&1; R=$?
-          grep -avE '^ *(-->|[0-9]* *\|)|Compiling' /tmp/j | grep -aE '✓|✗|---|⚠|OsmiumOS\]|TOUT|DES ESSAIS|échoué|démarré|error:' | cut -c1-300; exit $R
+          R=0; docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 archlinux:latest bash /depot/essais/osmiumos/essai.sh > /tmp/j 2>&1 || R=$?
+          grep -avE '^ *(-->|[0-9]* *\|)|Compiling' /tmp/j | grep -aE '✓|✗|---|⚠|OsmiumOS\]|TOUT|DES ESSAIS|échoué|démarré|error:' | cut -c1-300; [ $R = 0 ] || tail -25 /tmp/j | cut -c1-300; exit $R
