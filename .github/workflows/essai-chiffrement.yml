@@ -1,0 +1,64 @@
+# Branche « chiffrement-cote-windows » : installateur seul, puis vraie image ISO avec les paquets modifiés. Rien n'est signé ni publié
+name: Essai chiffrement
+on:
+  push:
+    branches: [chiffrement-cote-windows]
+permissions:
+  contents: read
+concurrency:
+  group: essai-chiffrement
+  cancel-in-progress: true
+jobs:
+  moteur:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: chiffrement-cote-windows
+          path: osmiumos
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      # Journal public : seulement les résultats, jamais une ligne de code
+      - run: |
+          sudo modprobe -a dm_crypt btrfs ntfs3 loop || true
+          docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" archlinux:latest bash /depot/essais/installateur/essai.sh > /tmp/j 2>&1 || true
+          grep -aE '✓|✗|^---|→|^test result|échoué' /tmp/j | cut -c1-300
+          ! grep -aq '✗' /tmp/j && grep -aq -- '--- fin' /tmp/j
+  fabriquer:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - run: pacman -Syu --noconfirm --needed git rust openssh >/dev/null
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: chiffrement-cote-windows
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          mkdir -p sortie /tmp/rec; for p in installateur interface windows espace rempart; do cp -r paquets/osmium-$p /tmp/rec/; done
+          PAQUETS=/tmp/rec bash outils/fabriquer.sh osmiumos sortie
+      - uses: actions/upload-artifact@v5
+        with: {name: paquets-chiffrement, path: "sortie/*.pkg.tar.zst", retention-days: 1, if-no-files-found: error}
+  iso:
+    needs: fabriquer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        cas: [windows-chiffre, windows, chiffre]
+    steps:
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost; df -h / | tail -1
+      - uses: actions/checkout@v5
+        with: {repository: Meifutakato/osmiumos-iso, ref: chiffrement-cote-windows, path: iso}
+      - uses: actions/download-artifact@v5
+        with: {name: paquets-chiffrement, path: iso/locaux}
+      - run: docker run --rm --privileged -v "$PWD/iso:/iso" -e CANAL=essai -e COMPRESSION=rapide -e PAQUETS_LOCAUX=/iso/locaux -e TRAVAIL=/tmp/osmium-iso archlinux:latest bash /iso/construire.sh
+      - run: docker run --rm --privileged -v /dev:/dev -v "$PWD/iso:/iso:ro" -e LOCAUX=/iso/locaux debian:trixie bash -c 'bash /iso/essais/essai.sh /iso/sortie/*.iso copie ${{ matrix.cas }}' > /tmp/j 2>&1 || R=$?; grep -av '^IMG ' /tmp/j | cut -c1-300; exit ${R:-0}
