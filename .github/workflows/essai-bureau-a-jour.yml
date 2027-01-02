@@ -1,0 +1,24 @@
+# Branche « bureau-a-jour » : un Arch vierge devient OsmiumOS, puis ses réglages suivent une mise à jour ; rien n'est publié
+name: Essai bureau à jour
+on:
+  push:
+    branches: [bureau-a-jour]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Meifutakato/osmiumos
+          ref: bureau-a-jour
+          path: osmiumos
+          fetch-depth: 0
+          ssh-key: ${{ secrets.OSMIUM_CLE_LECTURE }}
+          persist-credentials: false
+      - run: |
+          sudo modprobe -a veth nf_tables || true
+          docker run --rm --privileged -v /dev:/dev -v "$PWD/osmiumos:/depot:ro" -e ESSAI_LOCAL=1 archlinux:latest bash /depot/essais/osmiumos/essai.sh > /tmp/j 2>&1; R=$?
+          grep -avE '^ *(-->|[0-9]* *\|)|Compiling' /tmp/j | grep -aE '✓|✗|---|⚠|OsmiumOS\]|TOUT|DES ESSAIS|échoué|démarré|error:' | cut -c1-300; exit $R
